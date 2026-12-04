@@ -1,6 +1,6 @@
 import type { Station } from "@/lib/stations";
 
-const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0; +https://grok.com)";
+const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
 const SCAN_PAGES: Record<string, string> = {
   "25473": "https://www.broadcastify.com/listen/feed/25473",
@@ -90,7 +90,7 @@ async function probeScan(feed: string): Promise<boolean> {
   });
   if (!res.ok) return false;
   const html = await res.text();
-  return /hlsUrl:\s*"/.test(html);
+  return /hlsUrl:\s*"[^"]+"/.test(html);
 }
 
 function phcUrl(day: Date): string {

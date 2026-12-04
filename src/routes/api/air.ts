@@ -15,7 +15,7 @@ function mimeFor(url: string, header: string | null): string | null {
 
 async function proxy(upstream: string, request: Request, file: boolean): Promise<Response> {
   const headers: Record<string, string> = {
-    "User-Agent": "Mozilla/5.0 (compatible; RockRiverDial/1.0; +https://grok.com)",
+    "User-Agent": "Mozilla/5.0 (compatible; RockRiverDial/1.0)",
     Accept: "*/*",
     "Accept-Encoding": "identity",
     "Icy-MetaData": "0",

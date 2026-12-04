@@ -14,46 +14,57 @@ type Tape = {
   tracks: string[];
 };
 
-const tapes = new Map<string, Tape>();
 const cues = new Map<string, { title: string; artist: string }>();
 const episodes = new Map<string, { url: string; title: string; artist: string; at: number }>();
 const yearsCache = new Map<TapeAct, number[]>();
 const showsCache = new Map<string, ShowHit[]>();
 
-const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0; +https://grok.com)";
+const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
 function playableTrack(url: string): boolean {
   return url.startsWith("https://archive.org/download/") || url.startsWith("https://phish.in/blob/");
 }
 
 function remember(tape: Tape, stationId: string) {
-  tapes.set(tape.token, tape);
   cues.set(stationId, { title: tape.title, artist: tape.artist });
-  if (tapes.size > 24) {
-    const oldest = tapes.keys().next().value;
-    if (oldest) tapes.delete(oldest);
-  }
 }
 
 export function cueFor(id: string): { title: string; artist: string } | null {
   return cues.get(id) ?? null;
 }
 
-export function trackUrl(token: string, index: number): string | null {
-  if (!/^[a-f0-9]{16}$/.test(token)) return null;
-  const tape = tapes.get(token);
-  const url = tape?.tracks[index];
-  if (!url) return null;
-  const allowed =
-    playableTrack(url) || url.startsWith("https://play.publicradio.org/");
-  if (!allowed) return null;
-  return url;
+/**
+ * Tape tokens carry their own track list (base64url JSON) instead of pointing
+ * at isolate memory: on Workers the pick request and the later audio requests
+ * can land on different isolates. Every URL is re-checked against the allowlist
+ * when it is played, so a forged token cannot make the proxy fetch anything else.
+ */
+function encodeTracks(tracks: string[]): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(tracks));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function token(): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+function decodeTracks(token: string): string[] | null {
+  if (!/^[A-Za-z0-9_-]{1,12000}$/.test(token)) return null;
+  try {
+    const bin = atob(token.replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const list: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(list) || list.length > 200) return null;
+    return list.every((item) => typeof item === "string") ? (list as string[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function trackUrl(token: string, index: number): string | null {
+  const url = decodeTracks(token)?.[index];
+  if (!url) return null;
+  const allowed = playableTrack(url) || url.startsWith("https://play.publicradio.org/");
+  if (!allowed) return null;
+  return url;
 }
 
 async function rangedAudio(url: string): Promise<boolean> {
@@ -184,7 +195,7 @@ async function pickPhc(query: TapeQuery): Promise<Tape> {
       year: "numeric",
       timeZone: "UTC",
     });
-    return { token: token(), title, artist: "A Prairie Home Companion", date: iso(day), tracks: [url] };
+    return { token: encodeTracks([url]), title, artist: "A Prairie Home Companion", date: iso(day), tracks: [url] };
   }
   throw new Error("no episode");
 }
@@ -222,7 +233,7 @@ function tapeFromShow(show: RelistenShow, artist: string): Tape | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const venue = show.venue?.name?.trim() || "";
   const title = [date, venue].filter(Boolean).join(" · ") || "Archived show";
-  return { token: token(), title, artist, date, tracks };
+  return { token: encodeTracks(tracks), title, artist, date, tracks };
 }
 
 async function showOn(slug: "phish" | "grateful-dead", date: string): Promise<RelistenShow | null> {
@@ -275,11 +286,11 @@ export async function pickAct(act: TapeAct, query: TapeQuery = {}): Promise<Tape
 function decode(value: string): string {
   return value
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&/g, "&")
-    .replace(/"/g, '"')
-    .replace(/&#39;|'/g, "'")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }

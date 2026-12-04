@@ -1399,7 +1399,7 @@ export const STATIONS: Station[] = [
     place: "drama",
     tag: "POD",
     stream: "",
-    feed: "https://feeds.nightvalepresents.com/welcometonightvalepodcast",
+    feed: "https://feeds.simplecast.com/byk9wCEi",
     web: true,
   },
   {
@@ -1415,7 +1415,7 @@ export const STATIONS: Station[] = [
     place: "drama",
     tag: "POD",
     stream: "",
-    feed: "https://feeds.nightvalepresents.com/withinthewires",
+    feed: "https://feeds.simplecast.com/4U9gyBiK",
     web: true,
   },
   {

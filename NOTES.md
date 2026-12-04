@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Opens on port 8080. `npm run build` produces the production bundle. `@tanstack/react-start` must stay at 1.168.60 or newer.
+Opens on port 8080. `npm run build` produces the Cloudflare Workers bundle in `dist/`. `@tanstack/react-start` must stay at 1.168.60 or newer. The app runs on Cloudflare Workers with static assets (no database, no secrets); see `DEPLOY_CLOUDFLARE.md` for local `wrangler dev` and deploy steps.
 
 ## How a listener uses it
 
@@ -64,7 +64,7 @@ Analog hiss is a looping noise buffer through a bandpass, mixed in while the dia
 
 `/api/air` proxies the stream so the analyser can see it (same origin). Live radio is chunked. Finite files (Phish, Dead, Prairie Home, podcast episodes) forward `Range` and answer `206` with `Content-Length` and `Content-Range`. That is what makes archived shows start on iOS. A short silent WAV is looped during unlock so iOS does not drop the audio session between the tap and the real file.
 
-Scanners are the exception. `/api/scan` reads the Broadcastify page for an HLS url, and `hls.js` plays it on a second audio element while the station is ducked.
+Scanners are the exception. `/api/scan` reads the Broadcastify page for an HLS url, and `hls.js` plays it on a second audio element while the station is ducked. As of the Cloudflare port, Broadcastify serves an empty `hlsUrl` to anonymous requests, so the link check now drops every scanner and the Scan list is empty.
 
 Podcasts are RSS. The latest enclosure is what plays, not the feed XML.
 
