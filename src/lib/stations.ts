@@ -3,7 +3,8 @@ import type { GenreId } from "./genres.ts";
 
 export type Band = "fm" | "am";
 
-export type CategoryId = "news" | "music" | "sports" | "world" | "pods" | "jam" | "archive";
+export type CategoryId =
+  "news" | "music" | "sports" | "world" | "pods" | "jam" | "archive" | "scripture";
 
 export type Station = {
   id: string;
@@ -23,7 +24,7 @@ export type Station = {
   stream: string;
   /** Internet-only. Not on the AM/FM dial. */
   web?: boolean;
-  /** Group inside World or Pods. */
+  /** Group inside World, Pods, Jam, Archive, or Scripture. */
   place?: string;
   /** Short label in the station list. */
   tag?: string;
@@ -41,47 +42,53 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "pods", label: "Pods" },
   { id: "jam", label: "Jam" },
   { id: "archive", label: "Archive" },
+  { id: "scripture", label: "Scripture" },
 ];
 
-export const PLACES: Record<"world" | "pods" | "jam" | "archive", { id: string; label: string }[]> =
-  {
-    world: [
-      { id: "au", label: "Australia" },
-      { id: "fr", label: "France" },
-      { id: "sa", label: "South America" },
-      { id: "ae", label: "Dubai" },
-      { id: "np", label: "North" },
-      { id: "sp", label: "South" },
-      { id: "mg", label: "Madagascar" },
-      { id: "fl", label: "Florida" },
-      { id: "ny", label: "New York" },
-      { id: "chi", label: "Chicago" },
-      { id: "atl", label: "Atlanta" },
-      { id: "la", label: "Los Angeles" },
-      { id: "ca", label: "California" },
-      { id: "ak", label: "Alaska" },
-    ],
-    jam: [
-      { id: "jam", label: "Jam Bands" },
-      { id: "indie", label: "Indie Bands" },
-      { id: "morejam", label: "More Jam" },
-      { id: "electronic", label: "Electronic" },
-    ],
-    archive: [
-      { id: "talk", label: "Talk" },
-      { id: "otr", label: "Old-Time Radio" },
-      { id: "comedy", label: "Comedy" },
-      { id: "space", label: "Space" },
-      { id: "scripture", label: "Scripture" },
-    ],
-    pods: [
-      { id: "drama", label: "Drama" },
-      { id: "sf", label: "Sci-fi" },
-      { id: "phil", label: "Philosophy" },
-      { id: "crime", label: "Crime" },
-      { id: "hist", label: "History" },
-    ],
-  };
+export const PLACES: Record<
+  "world" | "pods" | "jam" | "archive" | "scripture",
+  { id: string; label: string }[]
+> = {
+  world: [
+    { id: "au", label: "Australia" },
+    { id: "fr", label: "France" },
+    { id: "sa", label: "South America" },
+    { id: "ae", label: "Dubai" },
+    { id: "np", label: "North" },
+    { id: "sp", label: "South" },
+    { id: "mg", label: "Madagascar" },
+    { id: "fl", label: "Florida" },
+    { id: "ny", label: "New York" },
+    { id: "chi", label: "Chicago" },
+    { id: "atl", label: "Atlanta" },
+    { id: "la", label: "Los Angeles" },
+    { id: "ca", label: "California" },
+    { id: "ak", label: "Alaska" },
+  ],
+  jam: [
+    { id: "jam", label: "Jam Bands" },
+    { id: "indie", label: "Indie Bands" },
+    { id: "morejam", label: "More Jam" },
+    { id: "electronic", label: "Electronic" },
+  ],
+  archive: [
+    { id: "talk", label: "Talk" },
+    { id: "otr", label: "Old-Time Radio" },
+    { id: "comedy", label: "Comedy" },
+    { id: "space", label: "Space" },
+  ],
+  scripture: [
+    { id: "texts", label: "Texts" },
+    { id: "stations", label: "Stations" },
+  ],
+  pods: [
+    { id: "drama", label: "Drama" },
+    { id: "sf", label: "Sci-fi" },
+    { id: "phil", label: "Philosophy" },
+    { id: "crime", label: "Crime" },
+    { id: "hist", label: "History" },
+  ],
+};
 
 /**
  * Stations you can actually hear around Beloit — Rock County, the Rockford
@@ -2699,9 +2706,9 @@ const ALL_STATIONS: Station[] = [
     format: "Scripture",
     detail:
       "The whole King James Bible read by Michael Armenta, book by book, in order. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word", "history"],
-    place: "scripture",
+    place: "texts",
     tag: "KJV",
     stream: "",
     tape: "kjv",
@@ -2717,9 +2724,9 @@ const ALL_STATIONS: Station[] = [
     format: "Scripture",
     detail:
       "The Meaning of the Glorious Koran, Pickthall translation, surah by surah. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word"],
-    place: "scripture",
+    place: "texts",
     tag: "QURAN",
     stream: "",
     tape: "quran",
@@ -2735,9 +2742,9 @@ const ALL_STATIONS: Station[] = [
     format: "Scripture",
     detail:
       "The Song Celestial in Sir Edwin Arnold's translation, chapter by chapter. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word", "philosophy"],
-    place: "scripture",
+    place: "texts",
     tag: "GITA",
     stream: "",
     tape: "gita",
@@ -2752,9 +2759,9 @@ const ALL_STATIONS: Station[] = [
     city: "LibriVox",
     format: "Scripture",
     detail: "The Tao Teh King, in order. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word", "philosophy"],
-    place: "scripture",
+    place: "texts",
     tag: "TAO",
     stream: "",
     tape: "tao",
@@ -2769,9 +2776,9 @@ const ALL_STATIONS: Station[] = [
     city: "LibriVox",
     format: "Scripture",
     detail: "The Dhammapada in Max Muller's translation, in order. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word", "philosophy"],
-    place: "scripture",
+    place: "texts",
     tag: "DHAMMA",
     stream: "",
     tape: "dhammapada",
@@ -2786,12 +2793,119 @@ const ALL_STATIONS: Station[] = [
     city: "LibriVox",
     format: "Scripture",
     detail: "The Book of Mormon, book by book, in order. LibriVox, public domain.",
-    categories: ["archive"],
+    categories: ["scripture"],
     genres: ["scripture", "spoken word"],
-    place: "scripture",
+    place: "texts",
     tag: "MORMON",
     stream: "",
     tape: "mormon",
+    web: true,
+  },
+  {
+    id: "wilv",
+    band: "fm",
+    freq: 91.1,
+    call: "WILV",
+    name: "K-LOVE",
+    city: "Loves Park",
+    format: "Christian",
+    detail: "K-LOVE on 91.1 in Loves Park. The stream is the K-LOVE network feed WILV carries.",
+    categories: ["scripture"],
+    genres: ["christian"],
+    local: true,
+    place: "stations",
+    stream: "https://maestro.emfcdn.com/stream_for/k-love/tunein/aac",
+  },
+  {
+    id: "wmbi",
+    band: "fm",
+    freq: 90.1,
+    call: "WMBI",
+    name: "Moody Radio",
+    city: "Chicago",
+    format: "Christian talk",
+    detail: "Moody Radio from Chicago, teaching and talk on 90.1.",
+    categories: ["scripture"],
+    genres: ["christian", "talk"],
+    place: "stations",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/WMBIFM.mp3",
+  },
+  {
+    id: "wqfl",
+    band: "fm",
+    freq: 100.9,
+    call: "WQFL",
+    name: "Air1",
+    city: "Rockford",
+    format: "Christian",
+    detail: "Air1 on 100.9 in Rockford. The stream is the Air1 network feed WQFL carries.",
+    categories: ["scripture"],
+    genres: ["christian"],
+    local: true,
+    place: "stations",
+    stream: "https://maestro.emfcdn.com/stream_for/air1/tunein/aac",
+  },
+  {
+    id: "wluv",
+    band: "am",
+    freq: 1520,
+    call: "WLUV",
+    name: "VCY America",
+    city: "Loves Park",
+    format: "Christian talk",
+    detail: "VCY America on 1520 in Loves Park. The stream is the VCY network feed WLUV carries.",
+    categories: ["scripture"],
+    genres: ["christian", "talk"],
+    local: true,
+    place: "stations",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/WVCYFM.mp3",
+  },
+  {
+    id: "cbn-gospel",
+    band: "fm",
+    freq: 0,
+    call: "CBN",
+    name: "Southern Gospel",
+    city: "CBN Radio",
+    format: "Gospel",
+    detail: "CBN Southern Gospel Radio.",
+    categories: ["scripture"],
+    genres: ["gospel"],
+    place: "stations",
+    tag: "GOSPEL",
+    stream: "https://streams.cbnradio.com/southern-gospel-128K",
+    web: true,
+  },
+  {
+    id: "cbn-ccm",
+    band: "fm",
+    freq: 0,
+    call: "CBN",
+    name: "CBN Radio",
+    city: "CBN Radio",
+    format: "Contemporary Christian",
+    detail: "CBN Contemporary Christian Radio.",
+    categories: ["scripture"],
+    genres: ["christian"],
+    place: "stations",
+    tag: "CBN",
+    stream: "https://streams.cbnradio.com/contemporary-128K",
+    web: true,
+  },
+  {
+    id: "bott",
+    band: "fm",
+    freq: 0,
+    call: "BOTT",
+    name: "Bott Radio",
+    city: "Bott Radio Network",
+    format: "Christian talk",
+    detail: "Bott Radio Network, Christian talk.",
+    categories: ["scripture"],
+    genres: ["christian", "talk"],
+    place: "stations",
+    tag: "BOTT",
+    stream: "https://streaming.live365.com/a08511",
     web: true,
   },
   {

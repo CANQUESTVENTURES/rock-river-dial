@@ -24,15 +24,17 @@ export function StationSheet({
   initialShelf = null,
   onStation,
 }: Props) {
-  // Jam opens on its first chip (Jam Bands); Archive shows everything until a chip narrows it.
-  const [place, setPlace] = useState<string | null>(category === "jam" ? "jam" : null);
+  // Jam opens on Jam Bands and Scripture on Texts. Archive shows everything until a chip narrows it.
+  const [place, setPlace] = useState<string | null>(
+    category === "jam" ? "jam" : category === "scripture" ? "texts" : null,
+  );
   const [shelf, setShelf] = useState<TapeAct | null>(initialShelf);
 
   const all = stationsIn(category).filter((item) => live.has(item.id));
   // World and Pods stay empty until a place is picked; Archive shows everything and the chips narrow it.
   const gated = category === "world" || category === "pods";
   const chipsFor =
-    gated || category === "archive" || category === "jam"
+    gated || category === "archive" || category === "jam" || category === "scripture"
       ? PLACES[category as keyof typeof PLACES]
       : [];
   const places = chipsFor.filter((item) => all.some((s) => s.place === item.id));

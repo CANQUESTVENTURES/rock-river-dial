@@ -23,8 +23,6 @@ import { pickFor, type ShowPick } from "@/lib/show-pick";
 import { usePulse } from "@/lib/use-pulse";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
-const COLUMNS = 4;
-
 const STATUS_LABEL: Record<AirStatus, string> = {
   off: "Standby",
   tuning: "Seeking",
@@ -171,7 +169,6 @@ export function RadioFace({
   const hits = useMemo(() => searchAll(query, searchable, heard), [query, searchable, heard]);
   const suggestions = useMemo(() => suggestGenres(query, searchable), [query, searchable]);
   const groups = useMemo(() => (genre ? genreResults(genre, searchable) : []), [genre, searchable]);
-  const freeCells = (COLUMNS - (categories.length % COLUMNS)) % COLUMNS;
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
   const name = station ? station.name : power ? "Open channel" : "Rock River Dial";
   const meta = station
@@ -301,31 +298,32 @@ export function RadioFace({
           />
         </label>
 
-        <div ref={tabsRef} className="tabs mt-2" role="group" aria-label="Station categories">
-          {categories.map((category) => {
-            const active = !searching && open === category.id;
-            const here = Boolean(power && station?.categories.includes(category.id));
-            return (
-              <button
-                key={category.id}
-                type="button"
-                className={here && !active ? "tab is-live" : "tab"}
-                aria-expanded={active}
-                aria-pressed={active}
-                onClick={() => {
-                  if (searching) closeSearch(false);
-                  setShelf(null);
-                  setOpen(active ? null : category.id);
-                }}
-              >
-                {category.label}
-              </button>
-            );
-          })}
+        <div ref={tabsRef} className="mt-2">
+          <div className="tabs" role="group" aria-label="Station categories">
+            {categories.map((category) => {
+              const active = !searching && open === category.id;
+              const here = Boolean(power && station?.categories.includes(category.id));
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  className={here && !active ? "tab is-live" : "tab"}
+                  aria-expanded={active}
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (searching) closeSearch(false);
+                    setShelf(null);
+                    setOpen(active ? null : category.id);
+                  }}
+                >
+                  {category.label}
+                </button>
+              );
+            })}
+          </div>
           <SearchBar
             query={query}
             active={searching}
-            span={freeCells === 0 ? COLUMNS : freeCells}
             onQuery={onQuery}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}

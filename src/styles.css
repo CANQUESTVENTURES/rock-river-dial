@@ -397,7 +397,7 @@
 
 /* ---------- categories and lists ---------- */
 
-/* Two rows of four: seven tabs and the search bar in the leftover cell. */
+/* Two rows of four equal tabs. The search field is its own full-width line under them. */
 .tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -438,8 +438,10 @@
 
 .search-cell {
   display: flex;
+  width: 100%;
   min-width: 0;
   min-height: 2.9rem;
+  margin-top: 0.35rem;
   align-items: center;
   gap: 0.3rem;
   padding-inline: 0.55rem 0.3rem;

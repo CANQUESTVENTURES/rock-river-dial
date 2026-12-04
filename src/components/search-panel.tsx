@@ -7,8 +7,6 @@ import { ACT_NAME } from "@/lib/acts";
 type BarProps = {
   query: string;
   active: boolean;
-  /** Grid columns the bar fills while idle (the cells the tabs leave over). */
-  span: number;
   onQuery: (query: string) => void;
   onFocus: () => void;
   onBlur: () => void;
@@ -16,14 +14,10 @@ type BarProps = {
   onEscape: () => void;
 };
 
-/**
- * The always-visible search field. It lives in the tab grid and fills the leftover cells;
- * while you type it widens to a full row so there is room to read what you typed.
- */
+/** The always-visible search field, on its own line under the category tabs. */
 export function SearchBar({
   query,
   active,
-  span,
   onQuery,
   onFocus,
   onBlur,
@@ -31,11 +25,7 @@ export function SearchBar({
   onEscape,
 }: BarProps) {
   return (
-    <label
-      className="search-cell"
-      data-active={active ? "1" : undefined}
-      style={{ gridColumn: active ? "1 / -1" : `span ${span}` }}
-    >
+    <label className="search-cell" data-active={active ? "1" : undefined}>
       <Search size={16} className="shrink-0 text-cyan-deep" aria-hidden="true" />
       <input
         type="search"
@@ -45,7 +35,7 @@ export function SearchBar({
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
-        placeholder={active || span > 1 ? "Genre, name, call, 103.1" : "Find"}
+        placeholder="Genre, name, call, 103.1"
         aria-label="Search stations and shows"
         value={query}
         onChange={(event) => onQuery(event.target.value)}

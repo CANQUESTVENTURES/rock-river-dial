@@ -78,23 +78,37 @@ test("live-show acts are Jam and the other archives are Archive", () => {
   assert.ok(chips("morejam").includes("sci") && chips("morejam").includes("biscuits"));
   assert.deepEqual(chips("electronic").sort(), ["desertdwellers", "ott", "prydz", "tipper"]);
 
-  const archive = STATIONS.filter((s) => s.tape && !s.categories.includes("jam"));
-  assert.ok(archive.length >= 15);
+  const archive = STATIONS.filter((s) => s.categories.includes("archive"));
+  assert.ok(archive.length >= 9);
   for (const s of archive) {
     assert.deepEqual(s.categories, ["archive"], `${s.id} must be Archive only`);
     assert.ok(
-      ["talk", "otr", "comedy", "space", "scripture"].includes(s.place),
+      ["talk", "otr", "comedy", "space"].includes(s.place),
       `${s.id} needs an Archive sub-chip`,
     );
   }
+
+  const scripture = STATIONS.filter((s) => s.categories.includes("scripture"));
   assert.deepEqual(
-    archive.filter((s) => s.place === "scripture").map((s) => s.id),
+    scripture.filter((s) => s.place === "texts").map((s) => s.id),
     ["kjv", "quran", "gita", "tao", "dhammapada", "mormon"],
   );
+  for (const s of scripture) {
+    assert.deepEqual(s.categories, ["scripture"], `${s.id} must be Scripture only`);
+    assert.ok(s.place === "texts" || s.place === "stations", `${s.id} needs a Scripture chip`);
+  }
+  const radios = scripture.filter((s) => s.place === "stations" && !s.tape).map((s) => s.id);
+  for (const id of ["wqfl", "wilv", "wluv", "wmbi", "cbn-gospel", "cbn-ccm", "bott"]) {
+    assert.ok(radios.includes(id), `${id} should be a Scripture station`);
+  }
   assert.ok(
     STATIONS.filter((s) => !s.tape).every(
       (s) => !s.categories.some((c) => c === "archive" || c === "jam"),
     ),
+  );
+  assert.deepEqual(
+    CATEGORIES.map((c) => c.id),
+    ["news", "music", "sports", "world", "pods", "jam", "archive", "scripture"],
   );
 });
 
@@ -207,6 +221,9 @@ test("every station and act is tagged with real genres, and only the Rock River 
     "wjvl",
     "wclo",
     "wbel",
+    "wqfl",
+    "wilv",
+    "wluv",
   ]) {
     assert.ok(local.includes(id), `${id} should be local`);
   }
@@ -254,6 +271,12 @@ test("genre results list local first, then other stations, then Jam and Archive 
     genreResults("jam", STATIONS).map((g) => g.key),
     ["acts"],
   );
+
+  const faith = genreResults("religious", STATIONS);
+  assert.ok(ids(faith, "local").includes("wqfl") && ids(faith, "local").includes("wilv"));
+  assert.ok(ids(faith, "more").includes("wmbi") && ids(faith, "acts").includes("kjv"));
+  assert.ok(ids(genreResults("gospel", STATIONS), "more").includes("cbn-gospel"));
+  assert.ok(!ids(faith, "local").includes("wnij"), "WNIJ is public radio, not religious");
 
   assert.deepEqual(suggestGenres("", STATIONS).slice(0, 3), ["rock", "classic rock", "country"]);
   assert.ok(

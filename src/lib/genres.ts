@@ -44,7 +44,10 @@ export type GenreId =
   | "sci-fi"
   | "space"
   | "scripture"
-  | "spoken word";
+  | "spoken word"
+  | "religious"
+  | "gospel"
+  | "christian";
 
 type Genre = {
   id: GenreId;
@@ -113,6 +116,18 @@ export const GENRES: Genre[] = [
     label: "Scripture",
     aliases: ["bible", "quran", "koran", "gita", "tao", "dhammapada", "mormon", "holy book"],
   },
+  {
+    id: "religious",
+    label: "Religious",
+    children: ["gospel", "christian", "scripture"],
+    aliases: ["faith", "worship", "church", "religion"],
+  },
+  { id: "gospel", label: "Gospel", aliases: ["southern gospel"] },
+  {
+    id: "christian",
+    label: "Christian",
+    aliases: ["ccm", "contemporary christian", "worship music"],
+  },
 ];
 
 /** The chips shown when the search box is focused and empty. */
@@ -179,7 +194,7 @@ export function suggestGenres(text: string, stations: readonly Station[], limit 
 
 export type GenreGroup = { key: "local" | "more" | "acts"; label: string; stations: Station[] };
 
-/** Rockford, Beloit, Janesville, and the Rock River area first, then everything else, then Jam and Archive acts. */
+/** Rockford, Beloit, Janesville, and the Rock River area first, then everything else, then shows and texts. */
 export function genreResults(id: GenreId, stations: readonly Station[]): GenreGroup[] {
   const match = stations.filter((station) => hasGenre(station, id));
   const byName = (a: Station, b: Station) => a.name.localeCompare(b.name);
@@ -192,6 +207,6 @@ export function genreResults(id: GenreId, stations: readonly Station[]): GenreGr
   return [
     { key: "local" as const, label: "Local · Rockford, Beloit, Janesville", stations: local },
     { key: "more" as const, label: "More stations", stations: rest },
-    { key: "acts" as const, label: "Jam and Archive", stations: acts },
+    { key: "acts" as const, label: "Shows and texts", stations: acts },
   ].filter((group) => group.stations.length > 0);
 }
