@@ -59,3 +59,36 @@ test("tape tokens only ever resolve to allowlisted hosts", () => {
   assert.equal(trackUrl(token(["https://archive.org/download/x/y.mp3"]), 3), null);
   assert.equal(trackUrl("not a token!", 0), null);
 });
+
+test("archive picks live only under Archive", async () => {
+  const tapes = STATIONS.filter((s) => s.tape);
+  assert.ok(tapes.length >= 3);
+  for (const s of tapes)
+    assert.deepEqual(s.categories, ["archive"], `${s.id} must be Archive only`);
+  assert.ok(STATIONS.filter((s) => !s.tape).every((s) => !s.categories.includes("archive")));
+});
+
+test("search matches name, call letters, frequency, city and heard shows", async () => {
+  const { searchAll } = await import("../src/lib/search.ts");
+  const names = (q, heard = []) =>
+    searchAll(q, STATIONS, heard).map((h) =>
+      h.kind === "station" ? h.station.id : `show:${h.show.date}`,
+    );
+  assert.equal(names("wsum")[0], "wsum");
+  assert.ok(names("103.1").includes("wgfb"));
+  assert.ok(names("rockford").includes("wgfb"));
+  assert.equal(names("b103")[0], "wgfb");
+  assert.ok(names("1000 am").includes("wmvp"));
+  assert.ok(names("phish").includes("phish"));
+  assert.deepEqual(names("zzzzqq"), []);
+  assert.deepEqual(names("   "), []);
+  const heard = [
+    {
+      act: "phish",
+      date: "1997-08-08",
+      title: "1997-08-08 · World Music Theatre",
+      artist: "Phish",
+    },
+  ];
+  assert.ok(names("world music", heard).includes("show:1997-08-08"));
+});

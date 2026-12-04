@@ -21,7 +21,7 @@ Deploy steps are in `DEPLOY_CLOUDFLARE.md`. `@tanstack/react-start` must stay at
 
 One screen, no other routes. Top to bottom: header (install, hiss reduction, power), the dial with a live spectrum behind the scale, the LED readout with station info and now-playing, band switch and seek, volume, then category buttons and the station list.
 
-Categories: News, Music, Sports, World, Pods. A category with no answering station is hidden. World and Pods are split into place chips (also hidden when empty).
+Categories (equal-width tabs, then a search button): News, Music, Sports, World, Pods, Archive. Archive holds the picks that play recorded shows (Prairie Home, Phish, Grateful Dead). A category with no answering station is hidden. World and Pods are split into place chips (also hidden when empty).
 
 The visualizer lives only on this screen: a full-screen stage canvas behind the cabinet, a spectrum inside the dial, and a cabinet/LED/needle glow that follows the bass. Nothing else draws audio.
 
@@ -43,7 +43,7 @@ Live radio is chunked. Finite files (Phish, Dead, Prairie Home, podcast episodes
 
 `npm run check:stations` reads real audio bytes from every station, feed, and archive (sniffing MP3/AAC/Ogg headers), retries, and exits 1 if anything is dead. `-- --write` refreshes `src/lib/station-health.json`; the app never shows stations listed there. At runtime the bottom strip re-checks everything through the proxy (the same path playback uses), keeps the result in `localStorage` for 20 minutes, and hides whatever does not answer.
 
-Podcasts are RSS: the latest enclosure plays. Prairie Home (Pods, then Drama) comes from the public-radio archive, Saturdays 1996 to 2016. Phish and the Dead come from Relisten. Heard shows are kept in `localStorage` under `rock-river-heard`, capped at 36.
+Podcasts are RSS: the latest enclosure plays. Prairie Home (Archive tab) comes from the public-radio archive, Saturdays 1996 to 2016. Phish and the Dead come from Relisten. Heard shows are kept in `localStorage` under `rock-river-heard`, capped at 36.
 
 ## PWA and lock screen
 
@@ -69,6 +69,7 @@ Podcasts are RSS: the latest enclosure plays. Prairie Home (Pods, then Drama) co
 ## Things that will confuse a listener if forgotten
 
 - Bears and Sox are one station (ESPN 1000). Cubs on 104.3 and 670 The Score are one broadcast. Packers on 95.7 is music until Sunday.
-- Prairie Home is easy to miss: Pods stays empty until a place chip (Drama) is tapped.
+- Archive shows are picked by year and month inside each Archive entry; plays stay under Heard.
+- Search (magnifier next to the tabs) matches name, call letters, frequency, city and format, plus shows you have heard. Enter or a tap tunes the top result.
 - A few podcast feeds time out on the first probe and recover on the retry.
 - Some streams use non-standard ports or plain http; the proxy fetches them server-side, and the link check hides any the Worker cannot reach.

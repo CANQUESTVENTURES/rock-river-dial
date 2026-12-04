@@ -9,13 +9,21 @@ type Props = {
   live: ReadonlySet<string>;
   playingId: string | null;
   heard: HeardShow[];
+  initialShelf?: TapeAct | null;
   onStation: (id: string, pick?: ShowPick) => void;
 };
 
 /** The station list under the category row. Dead stations are filtered out before they get here. */
-export function StationSheet({ category, live, playingId, heard, onStation }: Props) {
+export function StationSheet({
+  category,
+  live,
+  playingId,
+  heard,
+  initialShelf = null,
+  onStation,
+}: Props) {
   const [place, setPlace] = useState<string | null>(null);
-  const [shelf, setShelf] = useState<TapeAct | null>(null);
+  const [shelf, setShelf] = useState<TapeAct | null>(initialShelf);
 
   const all = stationsIn(category).filter((item) => live.has(item.id));
   const grouped = category === "world" || category === "pods";

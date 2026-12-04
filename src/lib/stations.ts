@@ -1,6 +1,6 @@
 export type Band = "fm" | "am";
 
-export type CategoryId = "news" | "music" | "sports" | "world" | "pods";
+export type CategoryId = "news" | "music" | "sports" | "world" | "pods" | "archive";
 
 export type Station = {
   id: string;
@@ -32,6 +32,7 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "sports", label: "Sports" },
   { id: "world", label: "World" },
   { id: "pods", label: "Pods" },
+  { id: "archive", label: "Archive" },
 ];
 
 export const PLACES: Record<"world" | "pods", { id: string; label: string }[]> = {
@@ -1355,8 +1356,7 @@ export const STATIONS: Station[] = [
     format: "Old episodes",
     detail:
       "A Prairie Home Companion. A different Saturday show from 1996 to 2016 each time you tune it.",
-    categories: ["pods"],
-    place: "drama",
+    categories: ["archive"],
     tag: "PHC",
     stream: "",
     tape: "phc",
@@ -1371,7 +1371,7 @@ export const STATIONS: Station[] = [
     city: "Archive",
     format: "Old shows",
     detail: "A random archived Phish show. Songs play through in order.",
-    categories: ["music"],
+    categories: ["archive"],
     tag: "PHISH",
     stream: "",
     tape: "phish",
@@ -1386,7 +1386,7 @@ export const STATIONS: Station[] = [
     city: "Archive",
     format: "Old shows",
     detail: "A random archived Grateful Dead show. Songs play through in order.",
-    categories: ["music"],
+    categories: ["archive"],
     tag: "DEAD",
     stream: "",
     tape: "dead",

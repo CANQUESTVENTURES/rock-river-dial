@@ -11,6 +11,7 @@ import { cachedLive, seedLive } from "@/lib/health";
 import { useMediaSession } from "@/lib/media-session";
 import { useNowPlaying } from "@/lib/use-now-playing";
 import { useInstall } from "@/lib/use-install";
+import { useViewportHeight } from "@/lib/use-viewport-height";
 import {
   airLabel,
   formatFreq,
@@ -54,6 +55,7 @@ function Home() {
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
   const install = useInstall();
+  useViewportHeight();
 
   const dialStation = matchStation(band, freq);
   const webStation = webId ? stationById(webId) : undefined;

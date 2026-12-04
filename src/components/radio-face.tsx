@@ -1,18 +1,30 @@
-import { useRef, useState } from "react";
-import { AudioLines, ChevronLeft, ChevronRight, Download, Power, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AudioLines,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Power,
+  Search,
+  Volume2,
+  X,
+} from "lucide-react";
 import {
   CATEGORIES,
   formatFreq,
+  STATIONS,
   stationsIn,
   stationsOn,
   type Band,
   type CategoryId,
   type Station,
 } from "@/lib/stations";
+import type { TapeAct } from "@/lib/acts";
 import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
 import type { Now } from "@/lib/use-now-playing";
 import { Dial } from "@/components/dial";
+import { SearchPanel } from "@/components/search-panel";
 import { StationSheet } from "@/components/station-sheet";
 import type { ShowPick } from "@/components/show-browser";
 import { usePulse } from "@/lib/use-pulse";
@@ -69,13 +81,51 @@ export function RadioFace({
 }: Props) {
   const cabinetRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<CategoryId | null>(null);
+  const [shelf, setShelf] = useState<TapeAct | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
   usePulse(cabinetRef, reduced);
+
+  // With the on-screen keyboard up there is little room: bring the tab row to the top of the visible area.
+  useEffect(() => {
+    if (!searching) return;
+    const bring = (behavior: ScrollBehavior) => {
+      const row = tabsRef.current;
+      const scroller = row?.closest<HTMLElement>(".stage-scroll");
+      if (!row || !scroller || scroller.clientHeight >= 760) return;
+      const top =
+        row.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop -
+        8;
+      scroller.scrollTo({ top, behavior });
+    };
+    const timer = window.setTimeout(() => bring("smooth"), 60);
+    const onResize = () => bring("auto");
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", onResize);
+    return () => {
+      window.clearTimeout(timer);
+      viewport?.removeEventListener("resize", onResize);
+    };
+  }, [searching]);
+
+  function closeSearch(backToTop: boolean) {
+    setSearching(false);
+    setQuery("");
+    if (backToTop) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      cabinetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }
 
   const onDial = stationsOn(band).filter((item) => live.has(item.id));
   const categories = CATEGORIES.filter((category) =>
     stationsIn(category.id).some((item) => live.has(item.id)),
   );
+  const searchable = STATIONS.filter((item) => live.has(item.id));
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
   const name = station ? station.name : power ? "Open channel" : "Rock River Dial";
   const meta = station
@@ -205,32 +255,72 @@ export function RadioFace({
           />
         </label>
 
-        <div className="cats mt-2" role="group" aria-label="Station categories">
-          {categories.map((category) => {
-            const active = open === category.id;
-            const here = Boolean(power && station?.categories.includes(category.id));
-            return (
-              <button
-                key={category.id}
-                type="button"
-                className={here && !active ? "cat is-live" : "cat"}
-                aria-expanded={active}
-                aria-pressed={active}
-                onClick={() => setOpen(active ? null : category.id)}
-              >
-                {category.label}
-              </button>
-            );
-          })}
+        <div ref={tabsRef} className="tab-row mt-2">
+          <div className="cats" role="group" aria-label="Station categories">
+            {categories.map((category) => {
+              const active = !searching && open === category.id;
+              const here = Boolean(power && station?.categories.includes(category.id));
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  className={here && !active ? "cat is-live" : "cat"}
+                  aria-expanded={active}
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (searching) closeSearch(false);
+                    setShelf(null);
+                    setOpen(active ? null : category.id);
+                  }}
+                >
+                  {category.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="seek search-toggle"
+            aria-label={searching ? "Close search" : "Search stations and shows"}
+            aria-expanded={searching}
+            aria-pressed={searching}
+            onClick={() => (searching ? closeSearch(false) : setSearching(true))}
+          >
+            {searching ? <X size={18} /> : <Search size={18} />}
+          </button>
         </div>
 
-        {open ? (
+        {searching ? (
+          <SearchPanel
+            query={query}
+            onQuery={setQuery}
+            stations={searchable}
+            heard={heard}
+            playingId={power ? (station?.id ?? null) : null}
+            onClose={() => closeSearch(false)}
+            onStation={(item) => {
+              if (item.tape) {
+                closeSearch(false);
+                setOpen("archive");
+                setShelf(item.tape);
+                return;
+              }
+              closeSearch(true);
+              onStation(item.id);
+            }}
+            onShow={(show) => {
+              closeSearch(true);
+              onStation(show.act, { date: show.date });
+            }}
+          />
+        ) : open ? (
           <StationSheet
             key={open}
             category={open}
             live={live}
             playingId={power ? (station?.id ?? null) : null}
             heard={heard}
+            initialShelf={shelf}
             onStation={onStation}
           />
         ) : null}
