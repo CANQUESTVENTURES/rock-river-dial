@@ -14,7 +14,6 @@ import { Route as ApiAirRouteImport } from './routes/api/air'
 import { Route as ApiLinksRouteImport } from './routes/api/links'
 import { Route as ApiNowRouteImport } from './routes/api/now'
 import { Route as ApiPickRouteImport } from './routes/api/pick'
-import { Route as ApiScanRouteImport } from './routes/api/scan'
 import { Route as ApiShowsRouteImport } from './routes/api/shows'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,11 +41,6 @@ const ApiPickRoute = ApiPickRouteImport.update({
   path: '/api/pick',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiScanRoute = ApiScanRouteImport.update({
-  id: '/api/scan',
-  path: '/api/scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiShowsRoute = ApiShowsRouteImport.update({
   id: '/api/shows',
   path: '/api/shows',
@@ -59,7 +53,6 @@ export interface FileRoutesByFullPath {
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
-  '/api/scan': typeof ApiScanRoute
   '/api/shows': typeof ApiShowsRoute
 }
 export interface FileRoutesByTo {
@@ -68,7 +61,6 @@ export interface FileRoutesByTo {
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
-  '/api/scan': typeof ApiScanRoute
   '/api/shows': typeof ApiShowsRoute
 }
 export interface FileRoutesById {
@@ -78,28 +70,14 @@ export interface FileRoutesById {
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
-  '/api/scan': typeof ApiScanRoute
   '/api/shows': typeof ApiShowsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/api/air'
-    | '/api/links'
-    | '/api/now'
-    | '/api/pick'
-    | '/api/scan'
-    | '/api/shows'
+    '/' | '/api/air' | '/api/links' | '/api/now' | '/api/pick' | '/api/shows'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/api/air'
-    | '/api/links'
-    | '/api/now'
-    | '/api/pick'
-    | '/api/scan'
-    | '/api/shows'
+  to: '/' | '/api/air' | '/api/links' | '/api/now' | '/api/pick' | '/api/shows'
   id:
     | '__root__'
     | '/'
@@ -107,7 +85,6 @@ export interface FileRouteTypes {
     | '/api/links'
     | '/api/now'
     | '/api/pick'
-    | '/api/scan'
     | '/api/shows'
   fileRoutesById: FileRoutesById
 }
@@ -117,7 +94,6 @@ export interface RootRouteChildren {
   ApiLinksRoute: typeof ApiLinksRoute
   ApiNowRoute: typeof ApiNowRoute
   ApiPickRoute: typeof ApiPickRoute
-  ApiScanRoute: typeof ApiScanRoute
   ApiShowsRoute: typeof ApiShowsRoute
 }
 
@@ -158,13 +134,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPickRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/scan': {
-      id: '/api/scan'
-      path: '/api/scan'
-      fullPath: '/api/scan'
-      preLoaderRoute: typeof ApiScanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/shows': {
       id: '/api/shows'
       path: '/api/shows'
@@ -181,7 +150,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLinksRoute: ApiLinksRoute,
   ApiNowRoute: ApiNowRoute,
   ApiPickRoute: ApiPickRoute,
-  ApiScanRoute: ApiScanRoute,
   ApiShowsRoute: ApiShowsRoute,
 }
 export const routeTree = rootRouteImport

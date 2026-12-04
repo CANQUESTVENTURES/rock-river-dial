@@ -20,7 +20,7 @@ async function proxy(upstream: string, request: Request, file: boolean): Promise
     "Accept-Encoding": "identity",
     "Icy-MetaData": "0",
   };
-  const range = file ? request.headers.get("range")?.trim() ?? "" : "";
+  const range = file ? (request.headers.get("range")?.trim() ?? "") : "";
   if (/^bytes=\d+-\d*$/.test(range)) headers.Range = range;
 
   let upstreamRes: Response;
@@ -45,6 +45,9 @@ async function proxy(upstream: string, request: Request, file: boolean): Promise
     "Content-Type": mime,
     "Cache-Control": file ? "private, max-age=3600" : "no-store",
     "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
+    "Cross-Origin-Resource-Policy": "cross-origin",
   });
   if (file) {
     out.set("Accept-Ranges", "bytes");

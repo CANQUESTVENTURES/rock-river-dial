@@ -55,7 +55,10 @@ function splitCue(raw: string): NowPlaying {
     }
     return { title: rest.trim(), artist: show.trim() };
   }
-  const parts = raw.split(" - ").map((part) => part.trim()).filter(Boolean);
+  const parts = raw
+    .split(" - ")
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (parts.length === 2) return { title: parts[1] ?? raw, artist: parts[0] ?? "" };
   return { title: raw, artist: "" };
 }
@@ -110,7 +113,10 @@ async function readIcy(stream: string, signal: AbortSignal): Promise<NowPlaying 
   return fromIcy(text);
 }
 
-export async function readNowPlaying(stream: string, signal: AbortSignal): Promise<NowPlaying | null> {
+export async function readNowPlaying(
+  stream: string,
+  signal: AbortSignal,
+): Promise<NowPlaying | null> {
   const mount = tritonMount(stream);
   if (mount) {
     try {

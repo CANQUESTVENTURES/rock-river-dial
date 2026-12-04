@@ -1,6 +1,6 @@
 export type Band = "fm" | "am";
 
-export type CategoryId = "news" | "music" | "sports" | "world" | "pods" | "scanner";
+export type CategoryId = "news" | "music" | "sports" | "world" | "pods";
 
 export type Station = {
   id: string;
@@ -24,8 +24,6 @@ export type Station = {
   feed?: string;
   /** Archived shows. Empty stream. The server picks a recording. */
   tape?: "phish" | "dead" | "phc";
-  /** Broadcastify public-safety feed. Played as HLS, not through the station proxy. */
-  scan?: string;
 };
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
@@ -34,7 +32,6 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "sports", label: "Sports" },
   { id: "world", label: "World" },
   { id: "pods", label: "Pods" },
-  { id: "scanner", label: "Scan" },
 ];
 
 export const PLACES: Record<"world" | "pods", { id: string; label: string }[]> = {
@@ -186,7 +183,8 @@ export const STATIONS: Station[] = [
     name: "Bears · Sox",
     city: "Chicago",
     format: "Bears · Sox",
-    detail: "ESPN 1000. Bears in the fall, White Sox in the summer, sports talk the rest of the time. One station for both.",
+    detail:
+      "ESPN 1000. Bears in the fall, White Sox in the summer, sports talk the rest of the time. One station for both.",
     categories: ["sports"],
     tag: "1000",
     stream: "https://live.amperwave.net/direct/goodkarma-wmvpammp3-ibc1",
@@ -199,7 +197,8 @@ export const STATIONS: Station[] = [
     name: "Vikings",
     city: "Minneapolis",
     format: "Vikings radio",
-    detail: "100.3 KFAN, the Vikings flagship. Paul Allen and Pete Bercich. Twin Cities sports talk the rest of the week.",
+    detail:
+      "100.3 KFAN, the Vikings flagship. Paul Allen and Pete Bercich. Twin Cities sports talk the rest of the week.",
     categories: ["sports"],
     tag: "VIKES",
     stream: "https://stream.revma.ihrhls.com/zc1209",
@@ -213,7 +212,8 @@ export const STATIONS: Station[] = [
     name: "Packers",
     city: "Milwaukee",
     format: "Packers radio",
-    detail: "95.7 Big FM, Milwaukee flagship of the Packers Radio Network. Wayne Larrivee and Larry McCarren. ’80s and ’90s the rest of the week.",
+    detail:
+      "95.7 Big FM, Milwaukee flagship of the Packers Radio Network. Wayne Larrivee and Larry McCarren. ’80s and ’90s the rest of the week.",
     categories: ["sports"],
     tag: "PACK",
     stream: "https://stream.revma.ihrhls.com/zc2689",
@@ -227,7 +227,8 @@ export const STATIONS: Station[] = [
     name: "Fox 920",
     city: "Milwaukee",
     format: "Sports",
-    detail: "Fox Sports 920. Milwaukee sports talk. Also simulcasts the Packers on game day, but it is not the flagship.",
+    detail:
+      "Fox Sports 920. Milwaukee sports talk. Also simulcasts the Packers on game day, but it is not the flagship.",
     categories: ["sports"],
     tag: "FOX",
     stream: "https://stream.revma.ihrhls.com/zc2681",
@@ -296,7 +297,8 @@ export const STATIONS: Station[] = [
     name: "Cubs",
     city: "Chicago",
     format: "Cubs · Bulls",
-    detail: "104.3 and 670 The Score, one broadcast. Cubs and Bulls. The Bears and Sox are on ESPN 1000.",
+    detail:
+      "104.3 and 670 The Score, one broadcast. Cubs and Bulls. The Bears and Sox are on ESPN 1000.",
     categories: ["sports", "world"],
     place: "chi",
     stream: "https://live.amperwave.net/direct/audacy-wscrfmaac-imc",
@@ -374,7 +376,8 @@ export const STATIONS: Station[] = [
     name: "Storm Chaser",
     city: "Wichita",
     format: "Weather",
-    detail: "NOAA Weather Radio from Wichita. The plains feed storm chasers leave on when a cell is on the ground.",
+    detail:
+      "NOAA Weather Radio from Wichita. The plains feed storm chasers leave on when a cell is on the ground.",
     categories: ["news"],
     tag: "CHASE",
     stream: "https://wxradio.org/KS-Wichita-KEC59",
@@ -388,7 +391,8 @@ export const STATIONS: Station[] = [
     name: "Fantasia",
     city: "London",
     format: "Classical",
-    detail: "Classic FM. Live orchestral radio in the spirit of Fantasia. Not the Disney soundtrack.",
+    detail:
+      "Classic FM. Live orchestral radio in the spirit of Fantasia. Not the Disney soundtrack.",
     categories: ["music"],
     tag: "CLASSICAL",
     stream: "https://ice-sov.musicradio.com/ClassicFMMP3",
@@ -1247,7 +1251,8 @@ export const STATIONS: Station[] = [
     categories: ["world"],
     place: "atl",
     tag: "ATL",
-    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/WABE_HD2_CLASSICAL.mp3",
+    stream:
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/WABE_HD2_CLASSICAL.mp3",
     web: true,
   },
   {
@@ -1348,7 +1353,8 @@ export const STATIONS: Station[] = [
     name: "Prairie Home",
     city: "St. Paul",
     format: "Old episodes",
-    detail: "A Prairie Home Companion. A different Saturday show from 1996 to 2016 each time you tune it.",
+    detail:
+      "A Prairie Home Companion. A different Saturday show from 1996 to 2016 each time you tune it.",
     categories: ["pods"],
     place: "drama",
     tag: "PHC",
@@ -1624,115 +1630,6 @@ export const STATIONS: Station[] = [
     tag: "POD",
     stream: "",
     feed: "https://feeds.acast.com/public/shows/historyextra",
-    web: true,
-  },
-  {
-    id: "scan-winnebago",
-    band: "fm",
-    freq: 0,
-    call: "WPS",
-    name: "Rockton · Roscoe",
-    city: "Winnebago County",
-    format: "Police · Fire",
-    detail:
-      "Winnebago County sheriff and police. Rockton and Roscoe have no stream of their own. Fire rides the same feed.",
-    categories: ["scanner"],
-    tag: "ROC",
-    stream: "",
-    scan: "25473",
-    web: true,
-  },
-  {
-    id: "scan-rock",
-    band: "fm",
-    freq: 0,
-    call: "RCS",
-    name: "Beloit",
-    city: "Rock County",
-    format: "Police · Fire",
-    detail: "Rock County sheriff, Beloit police, and Janesville. Fire paging is on this feed too.",
-    categories: ["scanner"],
-    tag: "BEL",
-    stream: "",
-    scan: "38965",
-    web: true,
-  },
-  {
-    id: "scan-memphis",
-    band: "fm",
-    freq: 0,
-    call: "MPD",
-    name: "Memphis",
-    city: "Memphis",
-    format: "Police",
-    detail:
-      "Memphis police and Shelby County sheriff. Highest violent-crime rate in the 2024 FBI figures, cities over 100,000.",
-    categories: ["scanner"],
-    tag: "MEM",
-    stream: "",
-    scan: "215",
-    web: true,
-  },
-  {
-    id: "scan-oakland",
-    band: "fm",
-    freq: 0,
-    call: "OPD",
-    name: "Oakland",
-    city: "Oakland",
-    format: "Police",
-    detail:
-      "Oakland police patrol. Second on that 2024 list. Long quiet stretches are normal, and some channels are encrypted.",
-    categories: ["scanner"],
-    tag: "OAK",
-    stream: "",
-    scan: "45038",
-    web: true,
-  },
-  {
-    id: "scan-detroit",
-    band: "fm",
-    freq: 0,
-    call: "DPD",
-    name: "Detroit",
-    city: "Detroit",
-    format: "Police",
-    detail: "Detroit police dispatch, all precincts. Third-highest violent-crime rate in the 2024 FBI city figures.",
-    categories: ["scanner"],
-    tag: "DET",
-    stream: "",
-    scan: "13671",
-    web: true,
-  },
-  {
-    id: "scan-littlerock",
-    band: "fm",
-    freq: 0,
-    call: "NLR",
-    name: "Little Rock",
-    city: "North Little Rock",
-    format: "Police",
-    detail:
-      "North Little Rock police, delayed 30 minutes. Little Rock’s own radio is encrypted. Fourth on the 2024 violent-crime list.",
-    categories: ["scanner"],
-    tag: "NLR",
-    stream: "",
-    scan: "18094",
-    web: true,
-  },
-  {
-    id: "scan-baltimore",
-    band: "fm",
-    freq: 0,
-    call: "BPD",
-    name: "Baltimore",
-    city: "Baltimore",
-    format: "Police",
-    detail: "Baltimore city police. Fifth-highest violent-crime rate among cities over 100,000 in the 2024 FBI figures.",
-    categories: ["scanner"],
-    tag: "BAL",
-    stream: "",
-    scan: "40593",
     web: true,
   },
 ];

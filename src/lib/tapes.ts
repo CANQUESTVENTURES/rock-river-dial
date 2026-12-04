@@ -1,6 +1,7 @@
-import { stationById } from "@/lib/stations";
+import { stationById } from "./stations.ts";
 
-export type TapeAct = "phish" | "dead" | "phc";
+import type { TapeAct } from "./acts.ts";
+export type { TapeAct };
 
 export type ShowHit = { date: string; label: string };
 
@@ -22,7 +23,9 @@ const showsCache = new Map<string, ShowHit[]>();
 const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
 function playableTrack(url: string): boolean {
-  return url.startsWith("https://archive.org/download/") || url.startsWith("https://phish.in/blob/");
+  return (
+    url.startsWith("https://archive.org/download/") || url.startsWith("https://phish.in/blob/")
+  );
 }
 
 function remember(tape: Tape, stationId: string) {
@@ -139,7 +142,11 @@ export async function showsFor(act: TapeAct, year: number): Promise<ShowHit[]> {
   if (cached) return cached;
   if (act === "phc") {
     const shows = phcDays(year).map((day) => {
-      const label = day.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      const label = day.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      });
       return { date: iso(day), label };
     });
     showsCache.set(key, shows);
@@ -195,7 +202,13 @@ async function pickPhc(query: TapeQuery): Promise<Tape> {
       year: "numeric",
       timeZone: "UTC",
     });
-    return { token: encodeTracks([url]), title, artist: "A Prairie Home Companion", date: iso(day), tracks: [url] };
+    return {
+      token: encodeTracks([url]),
+      title,
+      artist: "A Prairie Home Companion",
+      date: iso(day),
+      tracks: [url],
+    };
   }
   throw new Error("no episode");
 }
@@ -216,7 +229,9 @@ function tracksFrom(show: RelistenShow): string[] {
     const tracks: string[] = [];
     const sets = [...(source.sets ?? [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     for (const set of sets) {
-      const list = [...(set.tracks ?? [])].sort((a, b) => (a.track_position ?? 0) - (b.track_position ?? 0));
+      const list = [...(set.tracks ?? [])].sort(
+        (a, b) => (a.track_position ?? 0) - (b.track_position ?? 0),
+      );
       for (const track of list) {
         if (track.mp3_url && playableTrack(track.mp3_url)) tracks.push(track.mp3_url);
       }
@@ -253,7 +268,11 @@ async function pickRelisten(act: "phish" | "dead", query: TapeQuery): Promise<Ta
   if (query.date) dates = [query.date];
   else if (query.year) {
     const shows = await showsFor(act, query.year);
-    dates = shuffle(shows.filter((show) => !query.month || Number(show.date.slice(5, 7)) === query.month).map((show) => show.date)).slice(0, 4);
+    dates = shuffle(
+      shows
+        .filter((show) => !query.month || Number(show.date.slice(5, 7)) === query.month)
+        .map((show) => show.date),
+    ).slice(0, 4);
   }
   if (dates.length > 0) {
     for (const date of dates) {
@@ -304,7 +323,10 @@ function seconds(raw: string | undefined): number | null {
   return parts.reduce((total, part) => total * 60 + part, 0);
 }
 
-function episodeFromFeed(xml: string, artist: string): { url: string; title: string; artist: string } | null {
+export function episodeFromFeed(
+  xml: string,
+  artist: string,
+): { url: string; title: string; artist: string } | null {
   const items = xml.split(/<item\b/i).slice(1);
   const found: { url: string; title: string; at: number; duration: number | null }[] = [];
   for (const item of items) {

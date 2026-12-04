@@ -1,7 +1,6 @@
 import { stationById, type Band } from "@/lib/stations";
 
-const HOLD =
-  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+const HOLD = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
 export type AirStatus = "off" | "tuning" | "live" | "static" | "lost";
 
@@ -19,9 +18,6 @@ export class RadioEngine {
   private staticGain: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
   private freq = new Uint8Array(0);
-  private time = new Uint8Array(0);
-  private env = new Float32Array(32);
-  private bassEnv = 0;
   private generation = 0;
   private playGen = 0;
   private retries = 0;
@@ -35,7 +31,6 @@ export class RadioEngine {
   private mediaGain: GainNode | null = null;
   private noise: AudioBufferSourceNode | null = null;
   private tape: { token: string; index: number; count: number } | null = null;
-  private bound = false;
   status: AirStatus = "off";
   onStatus: StatusHandler | null = null;
 
@@ -83,13 +78,11 @@ export class RadioEngine {
     audio.addEventListener("waiting", onWaiting);
     audio.addEventListener("error", onError);
     audio.addEventListener("ended", onEnded);
-    this.bound = true;
     this.unbind = () => {
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("waiting", onWaiting);
       audio.removeEventListener("error", onError);
       audio.removeEventListener("ended", onEnded);
-      this.bound = false;
     };
   }
 
@@ -126,7 +119,9 @@ export class RadioEngine {
     const ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0;
+    analyser.smoothingTimeConstant = 0.35;
+    analyser.minDecibels = -88;
+    analyser.maxDecibels = -14;
     const master = ctx.createGain();
     master.gain.value = this.volume;
     const mediaGain = ctx.createGain();
@@ -179,7 +174,6 @@ export class RadioEngine {
     this.mediaGain = mediaGain;
     this.noise = noise;
     this.freq = new Uint8Array(analyser.frequencyBinCount);
-    this.time = new Uint8Array(analyser.fftSize);
     this.applyHiss();
   }
 
@@ -222,12 +216,6 @@ export class RadioEngine {
     this.applyStatic();
   }
 
-  /** Silence the station while an outside player, like a scanner page, has the speakers. */
-  duck(on: boolean) {
-    if (!this.ctx || !this.program) return;
-    this.program.gain.setValueAtTime(on ? 0 : 1, this.ctx.currentTime);
-  }
-
   setVolume(volume: number) {
     this.volume = Math.min(1, Math.max(0, volume));
     if (!this.master || !this.ctx) return;
@@ -240,7 +228,6 @@ export class RadioEngine {
     this.tape = null;
     window.clearTimeout(this.retryTimer);
     this.ensureGraph();
-    this.duck(false);
     void this.ctx?.resume();
     this.stationId = id;
     this.retries = 0;
@@ -262,7 +249,6 @@ export class RadioEngine {
     if (!this.audio) return;
     this.tape = null;
     this.ensureGraph();
-    this.duck(false);
     void this.ctx?.resume();
     window.clearTimeout(this.retryTimer);
     this.playGen = ++this.generation;
@@ -275,7 +261,6 @@ export class RadioEngine {
   }
 
   stop() {
-    this.duck(false);
     window.clearTimeout(this.retryTimer);
     this.playGen = ++this.generation;
     this.stationId = null;
@@ -292,7 +277,6 @@ export class RadioEngine {
     }
     this.setStatic(0);
     this.setStatus("off");
-    this.env.fill(0);
   }
 
   /** User gesture. Keeps iOS audio awake while a show is still being chosen. */
@@ -315,7 +299,6 @@ export class RadioEngine {
     if (!this.audio || count < 1) return;
     window.clearTimeout(this.retryTimer);
     this.ensureGraph();
-    this.duck(false);
     void this.ctx?.resume();
     this.tape = { token, index: 0, count };
     this.stationId = stationId;
@@ -369,90 +352,15 @@ export class RadioEngine {
     }, wait);
   }
 
-  /** Smoothed 0–1 spectrum for the fluid. Safe to call every frame. */
-  fillBands(out: Float32Array) {
-    if (!this.analyser || this.status === "off") {
-      for (let i = 0; i < out.length; i++) out[i] = this.env[i] * 0.9;
-      return;
-    }
+  /** Live FFT magnitudes (dB scaled to 0-255), or null while the radio is off. */
+  frequencyData(): Uint8Array | null {
+    if (!this.analyser || this.status === "off") return null;
     this.analyser.getByteFrequencyData(this.freq);
-    const bins = this.freq.length;
-    for (let i = 0; i < out.length; i++) {
-      const index = Math.min(bins - 1, ((i + 0.5) * bins) / out.length) | 0;
-      const raw = Math.pow((this.freq[index] ?? 0) / 255, 0.55);
-      const prev = this.env[i] ?? 0;
-      const next = raw > prev ? prev + (raw - prev) * 0.72 : prev * 0.82 + raw * 0.18;
-      this.env[i] = next;
-      out[i] = next;
-    }
+    return this.freq;
   }
 
-  /** Raw spectrum, no envelope. The white scope wants every transient. */
-  fillSpectrum(out: Float32Array) {
-    if (!this.analyser || this.status === "off") {
-      out.fill(0);
-      return;
-    }
-    this.analyser.getByteFrequencyData(this.freq);
-    const bins = this.freq.length;
-    for (let i = 0; i < out.length; i++) {
-      const span = Math.max(8, Math.floor(bins * 0.36));
-      const index = Math.min(bins - 1, (((i + 0.5) * span) / out.length) | 0);
-      out[i] = (this.freq[index] ?? 0) / 255;
-    }
-  }
-
-  /** Time-domain waveform, −1…1, unsmoothed. */
-  fillWave(out: Float32Array) {
-    if (!this.analyser || this.status === "off") {
-      out.fill(0);
-      return;
-    }
-    this.analyser.getByteTimeDomainData(this.time);
-    const step = this.time.length / out.length;
-    for (let i = 0; i < out.length; i++) {
-      const sample = this.time[Math.min(this.time.length - 1, (i * step) | 0)] ?? 128;
-      out[i] = (sample - 128) / 128;
-    }
-  }
-
-  /** Low-end only, fast attack. The pool listens to this and nothing else. */
-  bass(): number {
-    if (!this.analyser || this.status === "off") {
-      this.bassEnv *= 0.85;
-      return this.bassEnv;
-    }
-    this.analyser.getByteFrequencyData(this.freq);
-    let sum = 0;
-    const n = Math.min(5, this.freq.length - 1);
-    for (let i = 1; i <= n; i++) sum += this.freq[i] ?? 0;
-    const raw = Math.pow(sum / (n * 255), 0.65);
-    this.bassEnv = raw > this.bassEnv ? this.bassEnv + (raw - this.bassEnv) * 0.85 : this.bassEnv * 0.8;
-    return this.bassEnv;
-  }
-
-  /** Raw FFT bytes plus the sample rate, for the log spectrum. */
-  copySpectrum(target: Uint8Array): { bins: number; rate: number } {
-    if (!this.analyser || this.status === "off") return { bins: 0, rate: this.ctx?.sampleRate ?? 48000 };
-    this.analyser.getByteFrequencyData(this.freq);
-    const bins = Math.min(target.length, this.freq.length);
-    target.set(this.freq.subarray(0, bins));
-    return { bins: this.freq.length, rate: this.ctx?.sampleRate ?? 48000 };
-  }
-
-  level(): number {
-    if (!this.analyser || this.status === "off") return 0;
-    this.analyser.getByteTimeDomainData(this.time);
-    let sum = 0;
-    for (let i = 0; i < this.time.length; i++) {
-      const v = ((this.time[i] ?? 128) - 128) / 128;
-      sum += v * v;
-    }
-    return Math.min(1, Math.sqrt(sum / this.time.length) * 4);
-  }
-
-  get running(): boolean {
-    return this.bound;
+  get sampleRate(): number {
+    return this.ctx?.sampleRate ?? 48000;
   }
 }
 

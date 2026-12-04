@@ -1,11 +1,23 @@
 {
   "name": "Rock River Dial",
-  "short_name": "Rock River Dial",
+  "short_name": "Rock River",
+  "description": "A retro AM/FM dial for Beloit and the Rock River stateline.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#070814",
   "theme_color": "#070814",
-  "icons": [{ "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" }]
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

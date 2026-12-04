@@ -9,22 +9,21 @@ and `/robots.txt` disallows all crawlers. Remove those (see "Going public") befo
 
 ## Bindings and secrets
 
-| Kind | Name | Needed? |
-|---|---|---|
-| D1 database | `rock-river-dial-db` | **No.** The radio stores prefs and heard shows in the browser (`localStorage`). Nothing reads a database. |
-| KV / R2 / Durable Objects | none | No |
-| Worker secrets | none | No |
-| Worker vars | none | No |
-| Deploy credential (your shell only, never committed) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Only for non-interactive deploys. `npx wrangler login` works instead. |
+| Kind                                                 | Name                                            | Needed?                                                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| D1 database                                          | `rock-river-dial-db`                            | **No.** The radio stores prefs and heard shows in the browser (`localStorage`). Nothing reads a database. |
+| KV / R2 / Durable Objects                            | none                                            | No                                                                                                        |
+| Worker secrets                                       | none                                            | No                                                                                                        |
+| Worker vars                                          | none                                            | No                                                                                                        |
+| Deploy credential (your shell only, never committed) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Only for non-interactive deploys. `npx wrangler login` works instead.                                     |
 
-`migrations/auth/0001_auth.sql` is the old App Builder Better Auth schema (Postgres).
-No route imports it, so it is not applied anywhere. Do not create a D1 database for this build.
+The old App Builder auth/Postgres scaffold and its migration were deleted, so there is nothing to apply.
 
 If a database is added later, create it with `npx wrangler d1 create rock-river-dial-db`,
 add the printed `d1_databases` block (binding `DB`, `migrations_dir: "migrations"`) to
 `wrangler.jsonc`, and apply with
 `npx wrangler d1 migrations apply rock-river-dial-db --remote`
-(`--local` for local dev). D1 is SQLite, so the Postgres SQL above would need porting first.
+(`--local` for local dev). D1 is SQLite, so write the schema as SQLite SQL.
 
 ## Deploy
 
@@ -59,11 +58,46 @@ npx wrangler dev --port 8787 --ip 127.0.0.1    # http://127.0.0.1:8787
 - Tape tokens (Phish, Dead, Prairie Home) are now self-contained instead of held in isolate memory, because Workers can serve the pick request and the audio request from different isolates. Each track URL is re-checked against an allowlist at play time.
 - Podcast `decode()` HTML-entity bug fixed; the stream/feed user-agent no longer contains `+https://grok.com` (CBC rejected it).
 
+## Checking channels before a deploy
+
+```bash
+npm run check:stations -- --write   # deep check; refreshes src/lib/station-health.json
+```
+
+Dead stations listed in `station-health.json` never appear in the app. After deploy the app also re-checks every
+station through the Worker itself (bottom strip, cached 20 minutes in the browser), so anything the Cloudflare edge
+cannot reach is hidden for that listener. Six stations use non-standard ports (`:8443`, `:8000`, `:7267`, `:9248`);
+if the edge refuses them they simply disappear from the dial rather than playing silence.
+
+## PWA
+
+The app is installable (manifest, 192/512 and maskable icons, standalone, theme color) and has a service worker that
+caches the app shell and fingerprinted assets only. `/api/*`, audio, and range requests are never cached.
+Lock-screen and headset controls use the Media Session API (play/pause, previous/next station, now-playing metadata).
+Regenerate icons with `node scripts/make-icons.mjs` after editing `public/favicon.svg`.
+
+## Later: wrapping with Capacitor (iOS / Android)
+
+Not part of this test build. What a wrap would need:
+
+- Add `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`; build the web assets (`dist/client`) as `webDir`. The app is SSR on a Worker, so either
+  point the shell at the deployed Worker URL (`server.url`) or pre-render a static shell and set `VITE_API_ORIGIN` for the API calls.
+  Streams must keep going through `/api/air` (same-origin CORS for the analyser), so the native app needs network access to the Worker.
+- iOS: enable the Audio, AirPlay, Picture in Picture background mode (`UIBackgroundModes: audio`) and set the `AVAudioSession` category to `playback`
+  (e.g. via a small native plugin or `@capacitor-community/...` audio session plugin). WKWebView audio stops when locked unless that is set.
+  Add `NSAppTransportSecurity` only if a non-https stream is ever played directly (today everything goes through the HTTPS proxy).
+- Android: a foreground service with a media notification (for example `androidx.media3` MediaSession) so playback survives the screen turning off;
+  declare `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `POST_NOTIFICATIONS`.
+  The web Media Session metadata only reaches the lock screen while the WebView is alive; a native media session is what keeps it.
+- Replace the service worker inside the wrap (Capacitor serves files locally), keep the Media Session code, and use `@capacitor/app` for resume/pause.
+- Store listing basics: privacy policy, per-store icons/splash (generate from `public/icon-512.png`), age rating, and confirmation that the streams'
+  owners allow redistribution through a proxy in an app store.
+
 ## Known limits on Workers
 
 - `/api/air` is a streaming proxy. Workers have no wall-clock limit while the client stays connected, but CPU time is only spent on piping bytes, which is small. A free-plan account is fine for light testing; heavy listening traffic is better on a paid plan.
 - "Now playing" for archived shows and podcasts is cached per isolate (best effort). The title returned by the pick call is what the UI shows first.
-- Scanner (Broadcastify) feeds currently do not work. See `NOTES.md` / the PR description.
+- Scanner (Broadcastify) feeds were removed: Broadcastify returns an empty stream URL to anonymous requests.
 
 ## Going public (not part of this test)
 

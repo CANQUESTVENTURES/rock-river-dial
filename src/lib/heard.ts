@@ -1,4 +1,4 @@
-import type { TapeAct } from "@/lib/tapes";
+import type { TapeAct } from "@/lib/acts";
 
 export type HeardShow = {
   act: TapeAct;
@@ -28,10 +28,10 @@ export function readHeard(): HeardShow[] {
 }
 
 export function noteHeard(item: HeardShow): HeardShow[] {
-  const next = [item, ...readHeard().filter((heard) => !(heard.act === item.act && heard.date === item.date))].slice(
-    0,
-    36,
-  );
+  const next = [
+    item,
+    ...readHeard().filter((heard) => !(heard.act === item.act && heard.date === item.date)),
+  ].slice(0, 36);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

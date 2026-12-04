@@ -9,7 +9,10 @@ export const Route = createFileRoute("/api/now")({
       GET: async ({ request }) => {
         const id = new URL(request.url).searchParams.get("id") ?? "";
         const station = stationById(id);
-        const empty = Response.json({ title: "", artist: "" }, { headers: { "Cache-Control": "no-store" } });
+        const empty = Response.json(
+          { title: "", artist: "" },
+          { headers: { "Cache-Control": "no-store" } },
+        );
         if (!station) return new Response("Unknown station", { status: 404 });
         if (station.feed) {
           try {
