@@ -1,24 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pickAct, type TapeAct, type TapeQuery } from "@/lib/tapes";
-
-function isAct(value: string): value is TapeAct {
-  return value === "phish" || value === "dead" || value === "phc";
-}
+import { isAct } from "@/lib/acts";
+import { pickAct, type TapeQuery } from "@/lib/tapes";
 
 function queryFrom(url: URL): TapeQuery | null {
   const date = url.searchParams.get("date");
   const yearRaw = url.searchParams.get("year");
   const monthRaw = url.searchParams.get("month");
+  const ref = url.searchParams.get("ref");
   const query: TapeQuery = {};
+  if (ref) {
+    if (!/^[a-z0-9]{1,10}$/.test(ref)) return null;
+    query.ref = ref;
+    return query;
+  }
   if (date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     query.date = date;
     return query;
   }
   if (yearRaw) {
-    if (!/^\d{4}$/.test(yearRaw)) return null;
+    if (!/^\d{1,4}$/.test(yearRaw)) return null;
     const year = Number(yearRaw);
-    if (year < 1965 || year > 2026) return null;
+    if (year !== 0 && (year < 1930 || year > 2026)) return null;
     query.year = year;
   }
   if (monthRaw) {
@@ -47,6 +50,8 @@ export const Route = createFileRoute("/api/pick")({
               title: tape.title,
               artist: tape.artist,
               date: tape.date,
+              ref: tape.ref,
+              titles: tape.titles,
               count: tape.tracks.length,
             },
             { headers: { "Cache-Control": "no-store" } },

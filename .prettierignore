@@ -1,0 +1,6 @@
+dist
+.wrangler
+node_modules
+src/routeTree.gen.ts
+package-lock.json
+src/lib/archive-index.json
