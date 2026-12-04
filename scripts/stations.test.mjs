@@ -129,3 +129,70 @@ test("search matches name, call letters, frequency, city and heard shows", async
   ];
   assert.ok(names("world music", heard).includes("show:1997-08-08"));
 });
+
+test("every station and act is tagged with real genres, and only the Rock River area is local", async () => {
+  const { GENRES, POPULAR } = await import("../src/lib/genres.ts");
+  const known = new Set(GENRES.map((g) => g.id));
+  for (const s of STATIONS) {
+    assert.ok(s.genres.length > 0, `${s.id} has no genres`);
+    for (const g of s.genres) assert.ok(known.has(g), `${s.id}: unknown genre ${g}`);
+  }
+  for (const id of POPULAR) assert.ok(known.has(id), `popular genre ${id} is not defined`);
+  assert.deepEqual(
+    STATIONS.filter((s) => s.local)
+      .map((s) => s.id)
+      .sort(),
+    ["wgfb", "wrtb"],
+  );
+});
+
+test("genre results list local first, then other stations, then Jam Bands and Archive acts", async () => {
+  const { genreResults, suggestGenres } = await import("../src/lib/genres.ts");
+  const ids = (groups, key) => groups.find((g) => g.key === key)?.stations.map((s) => s.id) ?? [];
+
+  const country = genreResults("country", STATIONS);
+  assert.deepEqual(
+    country.map((g) => g.key),
+    ["local"],
+  );
+  assert.deepEqual(ids(country, "local"), ["wrtb"]);
+
+  const pop = genreResults("pop", STATIONS);
+  assert.deepEqual(pop.map((g) => g.key).slice(0, 2), ["local", "more"]);
+  assert.deepEqual(ids(pop, "local"), ["wgfb"]);
+  assert.ok(ids(pop, "more").includes("wmgn"));
+  // Dial stations that reach the stateline come before internet streams.
+  const more = pop.find((g) => g.key === "more").stations;
+  const firstWeb = more.findIndex((s) => s.web);
+  assert.ok(
+    more.slice(0, firstWeb).every((s) => !s.web) && more.slice(firstWeb).every((s) => s.web),
+  );
+
+  const rock = genreResults("rock", STATIONS);
+  assert.deepEqual(
+    rock.map((g) => g.key),
+    ["more", "acts"],
+  );
+  assert.ok(ids(rock, "more").includes("wjjo") && ids(rock, "acts").includes("phish"));
+
+  const otr = genreResults("old-time radio", STATIONS);
+  assert.equal(otr.at(-1).key, "acts");
+  assert.ok(ids(otr, "acts").includes("shadow") && ids(otr, "more").includes("cbs-mystery"));
+  assert.deepEqual(
+    genreResults("jam", STATIONS).map((g) => g.key),
+    ["acts"],
+  );
+
+  assert.deepEqual(suggestGenres("", STATIONS).slice(0, 3), ["rock", "classic rock", "country"]);
+  assert.ok(
+    suggestGenres("cla", STATIONS).includes("classical") &&
+      suggestGenres("cla", STATIONS).includes("classic rock"),
+  );
+  assert.equal(suggestGenres("hip", STATIONS)[0], "hip-hop");
+  assert.equal(suggestGenres("rap", STATIONS)[0], "hip-hop");
+  assert.deepEqual(suggestGenres("zzzz", STATIONS), []);
+  // Typing a station name still finds the station.
+  const { searchAll } = await import("../src/lib/search.ts");
+  assert.equal(searchAll("b103", STATIONS, [])[0].station.id, "wgfb");
+  assert.equal(searchAll("wjjo", STATIONS, [])[0].station.id, "wjjo");
+});

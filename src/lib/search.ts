@@ -21,6 +21,7 @@ function fields(station: Station) {
       station.format,
       station.tag ?? "",
       dial,
+      ...station.genres,
       ...station.categories.map((c) => CATEGORY_LABEL[c] ?? ""),
     ]
       .join(" ")

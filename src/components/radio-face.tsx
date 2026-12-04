@@ -15,7 +15,8 @@ import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
 import type { Now } from "@/lib/use-now-playing";
 import { Dial } from "@/components/dial";
-import { SearchBar, SearchResults } from "@/components/search-panel";
+import { SearchBar, SearchPanel } from "@/components/search-panel";
+import { genreResults, suggestGenres, type GenreId } from "@/lib/genres";
 import { searchAll, type SearchHit } from "@/lib/search";
 import { StationSheet } from "@/components/station-sheet";
 import { pickFor, type ShowPick } from "@/lib/show-pick";
@@ -80,7 +81,8 @@ export function RadioFace({
   const [shelf, setShelf] = useState<TapeAct | null>(null);
   const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState("");
-  const searching = focused || query.trim() !== "";
+  const [genre, setGenre] = useState<GenreId | null>(null);
+  const searching = focused || query.trim() !== "" || genre !== null;
   usePulse(cabinetRef, reduced);
 
   // With the on-screen keyboard up there is little room: bring the tab grid to the top of the visible area.
@@ -109,18 +111,13 @@ export function RadioFace({
 
   function closeSearch(backToTop: boolean) {
     setQuery("");
+    setGenre(null);
     setFocused(false);
     (document.activeElement as HTMLElement | null)?.blur();
     if (backToTop) cabinetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  function pickHit(hit: SearchHit) {
-    if (hit.kind === "show") {
-      closeSearch(true);
-      onStation(hit.show.act, pickFor(hit.show));
-      return;
-    }
-    const item = hit.station;
+  function pickStationItem(item: Station) {
     if (item.tape) {
       closeSearch(false);
       setOpen(item.categories[0] ?? "archive");
@@ -131,12 +128,49 @@ export function RadioFace({
     onStation(item.id);
   }
 
+  function pickHit(hit: SearchHit) {
+    if (hit.kind === "show") {
+      closeSearch(true);
+      onStation(hit.show.act, pickFor(hit.show));
+      return;
+    }
+    pickStationItem(hit.station);
+  }
+
+  function chooseGenre(id: GenreId) {
+    setGenre(id);
+    setQuery("");
+    setFocused(false);
+    // Hide the keyboard so the whole list is in view.
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  function onQuery(value: string) {
+    setQuery(value);
+    if (value.trim() !== "") setGenre(null);
+  }
+
+  // Enter: a name or call-letter match wins, then the best genre suggestion, then any other match.
+  function onEnter() {
+    if (genre) {
+      const first = groups[0]?.stations[0];
+      if (first) pickStationItem(first);
+      return;
+    }
+    const top = hits[0];
+    if (top && top.rank <= 2) pickHit(top);
+    else if (suggestions[0]) chooseGenre(suggestions[0]);
+    else if (top) pickHit(top);
+  }
+
   const onDial = stationsOn(band).filter((item) => live.has(item.id));
   const categories = CATEGORIES.filter((category) =>
     stationsIn(category.id).some((item) => live.has(item.id)),
   );
   const searchable = useMemo(() => STATIONS.filter((item) => live.has(item.id)), [live]);
   const hits = useMemo(() => searchAll(query, searchable, heard), [query, searchable, heard]);
+  const suggestions = useMemo(() => suggestGenres(query, searchable), [query, searchable]);
+  const groups = useMemo(() => (genre ? genreResults(genre, searchable) : []), [genre, searchable]);
   const freeCells = (COLUMNS - (categories.length % COLUMNS)) % COLUMNS;
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
   const name = station ? station.name : power ? "Open channel" : "Rock River Dial";
@@ -292,20 +326,32 @@ export function RadioFace({
             query={query}
             active={searching}
             span={freeCells === 0 ? COLUMNS : freeCells}
-            onQuery={setQuery}
+            onQuery={onQuery}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            onEnter={() => hits[0] && pickHit(hits[0])}
+            onEnter={onEnter}
             onEscape={() => closeSearch(false)}
           />
         </div>
 
         {searching ? (
-          <SearchResults
+          <SearchPanel
             query={query}
+            genre={genre}
+            suggestions={suggestions}
+            groups={groups}
             hits={hits}
             playingId={power ? (station?.id ?? null) : null}
+            onGenre={chooseGenre}
+            onClearGenre={() => {
+              setGenre(null);
+              setFocused(true);
+              document
+                .querySelector<HTMLInputElement>(".search-cell input")
+                ?.focus({ preventScroll: true });
+            }}
             onPick={pickHit}
+            onPickStation={pickStationItem}
           />
         ) : open ? (
           <StationSheet
