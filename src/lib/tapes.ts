@@ -1,5 +1,5 @@
 import { stationById } from "./stations.ts";
-import { ACT_NAME, INDEX_ACTS, RELISTEN_SLUG, type TapeAct } from "./acts.ts";
+import { ACT_NAME, INDEX_ACTS, RELISTEN_SLUG, SCRIPTURE_ACTS, type TapeAct } from "./acts.ts";
 import archiveIndex from "./archive-index.json" with { type: "json" };
 
 export type { TapeAct };
@@ -9,6 +9,8 @@ export type ShowHit = { date: string; label: string; ref?: string };
 export type TapeQuery = { date?: string; year?: number; month?: number; ref?: string };
 
 export type Tape = {
+  /** Title of each track, when the tracks are sections of one text. */
+  titles?: string[];
   token: string;
   title: string;
   artist: string;
@@ -65,6 +67,12 @@ function decodeTracks(token: string): string[] | null {
 }
 
 export function trackUrl(token: string, index: number): string | null {
+  const scripture = token.match(/^s\.([a-z]+)\.(\d{1,4})$/);
+  if (scripture) {
+    const act = scripture[1] as TapeAct;
+    if (!SCRIPTURE_ACTS.includes(act)) return null;
+    return scriptureSections(act)[Number(scripture[2]) + index]?.url ?? null;
+  }
   const url = decodeTracks(token)?.[index];
   if (!url) return null;
   const allowed = playableTrack(url) || url.startsWith("https://play.publicradio.org/");
@@ -114,10 +122,23 @@ function shuffle<T>(list: T[]): T[] {
   return next;
 }
 
-type IndexEntry = { act: TapeAct; ref: string; url: string; date: string; title: string };
+/** `file` is empty for a whole show: its tracks are read from the archive.org item when it is played. */
+type IndexEntry = {
+  act: TapeAct;
+  ref: string;
+  item: string;
+  file: string;
+  url: string;
+  date: string;
+  title: string;
+};
 
 type IndexFile = {
   acts: Record<string, { items: string[]; e: [number, string, string, string][] }>;
+  scripture: Record<
+    string,
+    { item: string; label: string; books: { title: string; files: string[]; titles: string[] }[] }
+  >;
 };
 
 const indexCache = new Map<TapeAct, IndexEntry[]>();
@@ -147,9 +168,11 @@ function entriesOf(act: TapeAct): IndexEntry[] {
     return {
       act,
       ref: refOf(item, file),
-      url: archiveUrl(item, file),
+      item,
+      file,
+      url: file ? archiveUrl(item, file) : "",
       date,
-      title: title || file.replace(/\.mp3$/i, ""),
+      title: title || file.replace(/\.mp3$/i, "") || item,
     };
   });
   indexCache.set(act, entries);
@@ -173,19 +196,62 @@ function showLabel(entry: IndexEntry): string {
   return when ? `${when} · ${entry.title}` : entry.title;
 }
 
-/** A few episode URLs of an archive.org act, for the station health check. */
-export function sampleIndexUrls(act: TapeAct, count: number): string[] {
-  return shuffle(entriesOf(act))
-    .slice(0, count)
-    .map((entry) => entry.url);
+const trackCache = new Map<string, string[]>();
+
+/** The playable MP3 tracks of a Live Music Archive show, in order. */
+async function etreeTracks(item: string): Promise<string[]> {
+  const cached = trackCache.get(item);
+  if (cached) return cached;
+  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(item)}`, {
+    headers: { "User-Agent": UA, Accept: "application/json" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error("no show");
+  const body = (await res.json()) as {
+    files?: { name: string; format?: string; track?: string }[];
+  };
+  const mp3 = (body.files ?? []).filter((file) => file.name.toLowerCase().endsWith(".mp3"));
+  const derived = mp3.filter((file) => /vbr mp3/i.test(file.format ?? ""));
+  const files = (derived.length > 0 ? derived : mp3)
+    .sort(
+      (a, b) =>
+        Number(a.track ?? 0) - Number(b.track ?? 0) ||
+        a.name.localeCompare(b.name, "en", { numeric: true }),
+    )
+    .slice(0, 60);
+  if (files.length < 1) throw new Error("no tracks");
+  const urls = files.map((file) => archiveUrl(item, file.name));
+  trackCache.set(item, urls);
+  if (trackCache.size > 40) trackCache.delete(trackCache.keys().next().value!);
+  return urls;
+}
+
+/** A few playable URLs of an archive.org act, for the station health check. */
+export async function sampleIndexUrls(act: TapeAct, count: number): Promise<string[]> {
+  const urls: string[] = [];
+  for (const entry of shuffle(entriesOf(act)).slice(0, count)) {
+    if (entry.url) {
+      urls.push(entry.url);
+      continue;
+    }
+    try {
+      urls.push((await etreeTracks(entry.item))[0]!);
+    } catch {
+      /* a dead show is simply not sampled */
+    }
+  }
+  return urls;
 }
 
 async function pickIndex(act: TapeAct, query: TapeQuery): Promise<Tape> {
   let pool = entriesOf(act);
   if (query.ref) pool = pool.filter((entry) => entry.ref === query.ref);
   else if (query.date) pool = pool.filter((entry) => entry.date === query.date);
-  else if (query.year) {
-    pool = pool.filter((entry) => entry.date.startsWith(String(query.year)));
+  else if (query.year !== undefined) {
+    pool = pool.filter((entry) =>
+      query.year === 0 ? !entry.date : entry.date.startsWith(String(query.year)),
+    );
     if (query.month) {
       const month = String(query.month).padStart(2, "0");
       pool = pool.filter((entry) => entry.date.slice(5, 7) === month);
@@ -193,22 +259,98 @@ async function pickIndex(act: TapeAct, query: TapeQuery): Promise<Tape> {
   }
   const tries = query.ref || query.date ? pool.slice(0, 3) : shuffle(pool).slice(0, 6);
   for (const entry of tries) {
+    let tracks: string[];
     try {
-      if (!(await rangedAudio(entry.url))) continue;
+      if (entry.url) {
+        if (!(await rangedAudio(entry.url))) continue;
+        tracks = [entry.url];
+      } else {
+        tracks = await etreeTracks(entry.item);
+        if (!(await rangedAudio(tracks[0]!))) continue;
+      }
     } catch {
       continue;
     }
     const title = entry.date.length === 10 ? `${entry.date} · ${entry.title}` : entry.title;
     return {
-      token: encodeTracks([entry.url]),
+      token: encodeTracks(tracks),
       title,
       artist: ACT_NAME[act],
       date: entry.date,
       ref: entry.ref,
-      tracks: [entry.url],
+      tracks,
     };
   }
   throw new Error("no episode");
+}
+
+type Section = { ref: string; url: string; title: string; book: string; bookIndex: number };
+
+const sectionCache = new Map<TapeAct, Section[]>();
+
+/** Every section of a scripture text, in reading order. */
+export function scriptureSections(act: TapeAct): Section[] {
+  const cached = sectionCache.get(act);
+  if (cached) return cached;
+  const data = (archiveIndex as unknown as IndexFile).scripture?.[act];
+  const sections: Section[] = [];
+  (data?.books ?? []).forEach((book, bookIndex) => {
+    book.files.forEach((file, at) => {
+      sections.push({
+        ref: refOf(data!.item, file),
+        url: archiveUrl(data!.item, file),
+        title: book.titles[at] ?? file,
+        book: book.title,
+        bookIndex,
+      });
+    });
+  });
+  sectionCache.set(act, sections);
+  return sections;
+}
+
+export type ScriptureBook = {
+  title: string;
+  testament?: string;
+  sections: { ref: string; title: string }[];
+};
+
+/** The books of a text with their sections. The King James Bible's first 39 books are the Old Testament. */
+export function scriptureBooks(act: TapeAct): ScriptureBook[] {
+  const books: ScriptureBook[] = [];
+  for (const section of scriptureSections(act)) {
+    let book = books[section.bookIndex];
+    if (!book) {
+      book = {
+        title: section.book,
+        testament:
+          act === "kjv" ? (section.bookIndex < 39 ? "Old Testament" : "New Testament") : undefined,
+        sections: [],
+      };
+      books[section.bookIndex] = book;
+    }
+    book.sections.push({ ref: section.ref, title: section.title });
+  }
+  return books.filter(Boolean);
+}
+
+/** Plays from a section (or the start) to the end of the text, in order. */
+async function pickScripture(act: TapeAct, query: TapeQuery): Promise<Tape> {
+  const sections = scriptureSections(act);
+  const start = query.ref ? sections.findIndex((section) => section.ref === query.ref) : 0;
+  if (start < 0 || sections.length === 0) throw new Error("no section");
+  const first = sections[start]!;
+  if (!(await rangedAudio(first.url))) throw new Error("section unavailable");
+  const rest = sections.slice(start);
+  return {
+    token: `s.${act}.${start}`,
+    title: `${first.book} · ${first.title}`,
+    titles: rest.map((section) => `${section.book} · ${section.title}`),
+    artist: ACT_NAME[act],
+    date: "",
+    ref: first.ref,
+    tracks: rest.map((section) => section.url),
+  };
 }
 
 export async function yearsFor(act: TapeAct): Promise<number[]> {
@@ -222,6 +364,8 @@ export async function yearsFor(act: TapeAct): Promise<number[]> {
           .map((entry) => Number(entry.date.slice(0, 4))),
       ),
     ].sort((a, b) => b - a);
+    // Year 0 stands for "no date": those entries are simply listed.
+    if (entriesOf(act).some((entry) => !entry.date)) years.push(0);
     yearsCache.set(act, years);
     return years;
   }
@@ -253,7 +397,7 @@ export async function showsFor(act: TapeAct, year: number): Promise<ShowHit[]> {
   if (cached) return cached;
   if (isIndexAct(act)) {
     const shows = entriesOf(act)
-      .filter((entry) => entry.date.startsWith(String(year)))
+      .filter((entry) => (year === 0 ? !entry.date : entry.date.startsWith(String(year))))
       .map((entry) => ({ date: entry.date, label: showLabel(entry), ref: entry.ref }));
     showsCache.set(key, shows);
     return shows;
@@ -417,11 +561,13 @@ async function pickRelisten(act: TapeAct, query: TapeQuery): Promise<Tape> {
 }
 
 export async function pickAct(act: TapeAct, query: TapeQuery = {}): Promise<Tape> {
-  const tape = isIndexAct(act)
-    ? await pickIndex(act, query)
-    : act === "phc"
-      ? await pickPhc(query)
-      : await pickRelisten(act, query);
+  const tape = SCRIPTURE_ACTS.includes(act)
+    ? await pickScripture(act, query)
+    : isIndexAct(act)
+      ? await pickIndex(act, query)
+      : act === "phc"
+        ? await pickPhc(query)
+        : await pickRelisten(act, query);
   remember(tape, act);
   return tape;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { checkAll } from "@/lib/health";
+import { checkAll, probedCount } from "@/lib/health";
 
 /**
  * A strip along the bottom that checks every station in the background and then
@@ -19,7 +19,7 @@ export function LinkDock({ onReady }: { onReady: (live: ReadonlySet<string>) => 
     void checkAll((done, total, call) => setProgress({ done, total, call }), ctrl.signal).then(
       (up) => {
         if (ctrl.signal.aborted) return;
-        if (up.size === 0) setFailed(true);
+        if (probedCount(up) === 0) setFailed(true);
         else readyRef.current(up);
       },
     );

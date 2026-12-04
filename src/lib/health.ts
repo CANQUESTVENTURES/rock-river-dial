@@ -10,6 +10,19 @@ const KNOWN_DEAD = new Set((snapshot.dead as { id: string }[]).map((entry) => en
 
 const ALL_IDS = STATIONS.map((station) => station.id);
 
+/**
+ * Jam, Archive, and other picked acts are not probed on every visit: each probe is a search or a show lookup,
+ * and `npm run check:stations` already vets them (a dead act lands in station-health.json). A show that fails
+ * at play time simply reports itself unavailable.
+ */
+const ACT_IDS = new Set(STATIONS.filter((station) => station.tape).map((station) => station.id));
+const PROBE_IDS = ALL_IDS.filter((id) => !ACT_IDS.has(id));
+
+/** How many of these answered a real probe (the picked acts are taken on trust, see above). */
+export function probedCount(up: ReadonlySet<string>): number {
+  return PROBE_IDS.filter((id) => up.has(id)).length;
+}
+
 export function seedLive(): ReadonlySet<string> {
   return new Set(ALL_IDS.filter((id) => !KNOWN_DEAD.has(id)));
 }
@@ -63,8 +76,8 @@ export async function checkAll(
   onProgress: (done: number, total: number, call: string) => void,
   signal: AbortSignal,
 ): Promise<ReadonlySet<string>> {
-  const up = new Set<string>();
-  let pending = ALL_IDS.slice();
+  const up = new Set<string>(ALL_IDS.filter((id) => ACT_IDS.has(id) && !KNOWN_DEAD.has(id)));
+  let pending = PROBE_IDS.slice();
   let done = 0;
   for (let pass = 0; pass < 2 && pending.length > 0; pass++) {
     const batches: string[][] = [];
@@ -81,13 +94,13 @@ export async function checkAll(
           retry.push(...result.down);
           if (pass === 0) {
             done += batch.length;
-            onProgress(done, ALL_IDS.length, STATIONS.find((s) => s.id === batch[0])?.call ?? "");
+            onProgress(done, PROBE_IDS.length, STATIONS.find((s) => s.id === batch[0])?.call ?? "");
           }
         }
       }),
     );
     pending = retry.filter((id) => !up.has(id));
   }
-  if (up.size > 0 && !signal.aborted) saveLive(up);
+  if (probedCount(up) > 0 && !signal.aborted) saveLive(up);
   return up;
 }

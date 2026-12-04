@@ -19,9 +19,9 @@ function queryFrom(url: URL): TapeQuery | null {
     return query;
   }
   if (yearRaw) {
-    if (!/^\d{4}$/.test(yearRaw)) return null;
+    if (!/^\d{1,4}$/.test(yearRaw)) return null;
     const year = Number(yearRaw);
-    if (year < 1930 || year > 2026) return null;
+    if (year !== 0 && (year < 1930 || year > 2026)) return null;
     query.year = year;
   }
   if (monthRaw) {
@@ -51,6 +51,7 @@ export const Route = createFileRoute("/api/pick")({
               artist: tape.artist,
               date: tape.date,
               ref: tape.ref,
+              titles: tape.titles,
               count: tape.tracks.length,
             },
             { headers: { "Cache-Control": "no-store" } },

@@ -69,6 +69,11 @@ station through the Worker itself (bottom strip, cached 20 minutes in the browse
 cannot reach is hidden for that listener. Six stations use non-standard ports (`:8443`, `:8000`, `:7267`, `:9248`);
 if the edge refuses them they simply disappear from the dial rather than playing silence.
 
+## Test-build switch for fan uploads
+
+The test build includes fan-uploaded acts whose rights are not cleared (Art Bell, Jean Shepherd, Bob and Ray, and the Jam
+Electronic sets). To ship a build without them: `VITE_INCLUDE_UNCLEARED=false npm run build`. See `NOTES.md` for the list.
+
 ## Archive index
 
 The archive.org acts (Art Bell, The Shadow, X Minus One, Dragnet, Lights Out, Bob and Ray, Jean Shepherd, Apollo) play from

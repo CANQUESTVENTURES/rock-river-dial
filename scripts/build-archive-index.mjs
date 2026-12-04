@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
  * Rebuilds src/lib/archive-index.json: the episode list for the archive.org acts
- * (Art Bell, The Shadow, X Minus One, Dragnet, Lights Out, Bob and Ray, Jean Shepherd, Apollo).
+ * (Art Bell, The Shadow, X Minus One, Dragnet, Lights Out, Bob and Ray, Jean Shepherd, Apollo),
+ * the Live Music Archive etree bands Relisten does not carry (Low, Particle, EOTO, Big Gigantic),
+ * and the LibriVox scripture texts (King James Bible, Quran, Bhagavad Gita, Tao Te Ching,
+ * Dhammapada, Book of Mormon).
+ *
+ * The other jam and indie bands are served live from Relisten (also the Live Music Archive);
+ * `npm run check:stations` samples them. Gov't Mule, Medeski Martin & Wood and Shpongle have no
+ * items in the Live Music Archive, so they are not offered.
  *
  *   node scripts/build-archive-index.mjs            build and HEAD-verify every file (a few minutes)
  *   node scripts/build-archive-index.mjs --no-verify
@@ -65,6 +72,64 @@ const ACTS = {
     maxBytes: 330e6,
   },
   apollo: { fixed: true },
+};
+
+/** Live Music Archive band collections on archive.org (bands Relisten does not have). */
+const ETREE = {
+  low: { collection: "LowMusic" },
+  particle: { collection: "Particle" },
+  eoto: { collection: "EOTOband" },
+  biggigantic: { collection: "BigGigantic" },
+};
+
+/**
+ * Fan-uploaded electronic sets on archive.org (mediatype audio, not etree). Test build only, rights not
+ * cleared: see UNCLEARED_ACTS in src/lib/acts.ts. Each item is one set; `minTotal` keeps out singles and remixes.
+ */
+const SETS = {
+  prydz: {
+    search: 'title:("Eric Prydz" OR "Pryda") AND mediatype:audio AND NOT collection:etree',
+    include: /live|essential mix|radio|set\b|presents|opus|festival|mix\b/i,
+    exclude: /remix|\bvs\.?\b|cd rip|call on me|pjanoo|bring me back|club mix|\(hq\)|the best/i,
+    minTotal: 1800,
+    strip: /^eric prydz\s*[-:]?\s*/i,
+  },
+  tipper: {
+    items: [
+      "DNALOUNGE-2004-06-26",
+      "2004DNALoungeBreaksSet",
+      "2001DNALoungeBreaksSet",
+      "NuBreaks.com2000",
+      "DaveTipperBbcRadio12004",
+      "Tipper20040118AnnieNightingaleECTDaveTipperAnnieOnOne",
+      "Tipper-CosmAmbientSet",
+      "tipperresonancefestambientset",
+      "tipper-2015-symbiosis-sunrise-set",
+      "tipper-ssbd",
+    ],
+    minTotal: 1200,
+    strip: /^(?:dave )?tipper\s*[-:@]?\s*/i,
+  },
+  ott: { items: ["OttLiveGnomelandia"], minTotal: 1200, strip: /^ott\s*[-:]?\s*/i },
+  desertdwellers: {
+    items: [
+      "DesertDwellers01",
+      "DD2017-11-03.Dallas_Akg481_Onstage_Matrix",
+      "desert-dwellers-2017.11.11-live-fox-theatre-boulder-co-24bit-96k",
+    ],
+    minTotal: 1200,
+    strip: /^desert dwellers\s*[-:]?\s*/i,
+  },
+};
+
+/** LibriVox items, played section by section. Files prefer the 64 kbps MP3 (speech, fast start). */
+const SCRIPTURE = {
+  kjv: { item: "bible_kjv_complete_2001_librivox", label: "King James Bible", books: "kjv" },
+  quran: { item: "meaning_glorious_koran_0810_librivox", label: "Quran" },
+  gita: { item: "bhagavad_gita_0803_librivox", label: "Bhagavad Gita" },
+  tao: { item: "tao_teh_king_librivox", label: "Tao Te Ching" },
+  dhammapada: { item: "dhammapada_0707_librivox", label: "Dhammapada" },
+  mormon: { item: "bookofmormon_1401_librivox", label: "Book of Mormon", books: "mormon" },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -280,6 +345,154 @@ async function alive(entry) {
   return false;
 }
 
+function sourceRank(id) {
+  if (/sbd|soundboard/i.test(id)) return 0;
+  if (/matrix|mtx/i.test(id)) return 1;
+  if (/aud|akg|schoeps|dpa|mk4|mk41|cmc|sp-?cmc|nak|km1/i.test(id)) return 2;
+  return 3;
+}
+
+async function etreeSearch(collection) {
+  const url =
+    "https://archive.org/advancedsearch.php?" +
+    new URLSearchParams([
+      ["q", `collection:${collection} AND mediatype:etree`],
+      ["fl[]", "identifier"],
+      ["fl[]", "title"],
+      ["fl[]", "date"],
+      ["fl[]", "venue"],
+      ["fl[]", "coverage"],
+      ["fl[]", "downloads"],
+      ["rows", "5000"],
+      ["output", "json"],
+    ]);
+  const body = await getJson(url);
+  return body?.response?.docs ?? [];
+}
+
+async function buildEtree(act, cfg) {
+  const docs = await etreeSearch(cfg.collection);
+  const byDate = new Map();
+  for (const d of docs) {
+    const title = text(d.title);
+    if (!/ live at /i.test(title) && !/live/i.test(title)) continue;
+    const date =
+      (/^\d{4}-\d{2}-\d{2}/.test(text(d.date)) ? text(d.date).slice(0, 10) : "") ||
+      parseDate(title, d.identifier);
+    if (date.length !== 10) continue;
+    const list = byDate.get(date) ?? [];
+    list.push({ ...d, date });
+    byDate.set(date, list);
+  }
+  console.log(`${act}: ${docs.length} item(s), ${byDate.size} date(s)`);
+  const dates = [...byDate.keys()].sort();
+  const rows = await pool(dates, 10, async (date) => {
+    const candidates = byDate
+      .get(date)
+      .sort(
+        (a, b) =>
+          sourceRank(a.identifier) - sourceRank(b.identifier) ||
+          (b.downloads ?? 0) - (a.downloads ?? 0),
+      )
+      .slice(0, 3);
+    for (const c of candidates) {
+      const item = await metadata(c.identifier);
+      const tracks = (item?.files ?? []).filter(
+        (f) => /vbr mp3/i.test(f.format ?? "") && f.name.toLowerCase().endsWith(".mp3"),
+      );
+      if (tracks.length < 4) continue;
+      const venue = text(c.venue) || (text(c.title).match(/live at (.+?) on \d{4}/i)?.[1] ?? "");
+      const city = text(c.coverage);
+      const label = [venue, city].filter(Boolean).join(", ") || text(c.title);
+      return { item: c.identifier, file: "", date, title: label };
+    }
+    return null;
+  });
+  return rows.filter(Boolean);
+}
+
+async function buildSets(act, cfg) {
+  let ids = [...(cfg.items ?? [])];
+  if (cfg.search) {
+    const found = await search(cfg.search);
+    ids.push(
+      ...found
+        .filter((d) => cfg.include.test(text(d.title)) && !cfg.exclude.test(text(d.title)))
+        .map((d) => d.identifier),
+    );
+  }
+  ids = [...new Set(ids)];
+  console.log(`${act}: ${ids.length} candidate item(s)`);
+  const rows = await pool(ids, 6, async (id) => {
+    const item = await metadata(id);
+    if (!item?.metadata) return null;
+    const tracks = (item.files ?? []).filter(
+      (f) => /vbr mp3/i.test(f.format ?? "") && f.name.toLowerCase().endsWith(".mp3"),
+    );
+    const total = tracks.reduce((t, f) => t + seconds(f.length), 0);
+    if (tracks.length === 0 || total < cfg.minTotal) return null;
+    const raw = text(item.metadata.title);
+    const metaDate = text(item.metadata.date).slice(0, 10);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(metaDate) ? metaDate : parseDate(raw, id);
+    let title = clean(raw, cfg.strip);
+    if (!title) title = raw;
+    return { item: id, file: "", date, title };
+  });
+  return rows.filter(Boolean);
+}
+
+const KJV_BOOK_FIXES = { Phillipians: "Philippians" };
+
+function sectionTitle(raw) {
+  return text(raw)
+    .replace(/^\d+\s*-\s*/, "")
+    .replace("Intoductory", "Introductory")
+    .trim();
+}
+
+/** Splits "Genesis Ch. 1 - 14" into a book and its section label. */
+function splitBook(kind, title) {
+  if (kind === "kjv") {
+    let m = title.match(/^(.+?)\s+(?:Chs?\.\s*|Ch\s+)(\d.*)$/);
+    if (!m) m = title.match(/^(.+?)\s+(\d[\d\s-]*)$/);
+    if (m) {
+      const book = KJV_BOOK_FIXES[m[1]] ?? m[1];
+      return [book, /psalms/i.test(book) ? `Psalms ${m[2]}` : `Ch. ${m[2]}`];
+    }
+    return [title, title];
+  }
+  if (kind === "mormon") {
+    const m = title.match(/^(.+?)\s+(\d[\d\s,-]*)$/);
+    if (m) return [m[1], `${m[1]} ${m[2]}`];
+    return [title, title];
+  }
+  return [null, title];
+}
+
+async function buildScripture(id, cfg) {
+  const item = await metadata(cfg.item);
+  if (!item) return null;
+  const mp3 = (item.files ?? []).filter((f) => f.name.toLowerCase().endsWith(".mp3"));
+  const small = mp3.filter((f) => /_64kb\.mp3$/i.test(f.name));
+  const pickFrom = small.length ? small : mp3.filter((f) => !/_(64|128)kb\.mp3$/i.test(f.name));
+  pickFrom.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  const books = [];
+  for (const f of pickFrom) {
+    const title = sectionTitle(f.title) || f.name;
+    const [book, section] = splitBook(cfg.books, title);
+    const name = book ?? cfg.label;
+    let entry = books.at(-1);
+    if (!entry || entry.title !== name) {
+      entry = { title: name, files: [], titles: [] };
+      books.push(entry);
+    }
+    entry.files.push(f.name);
+    entry.titles.push(section);
+  }
+  console.log(`${id}: ${pickFrom.length} section(s) in ${books.length} book(s)`);
+  return { item: cfg.item, label: cfg.label, books };
+}
+
 let previous = { acts: {} };
 try {
   previous = JSON.parse(readFileSync(OUT, "utf8"));
@@ -287,13 +500,22 @@ try {
   /* first run */
 }
 
-const result = { generated: new Date().toISOString(), acts: { ...previous.acts } };
+const result = {
+  generated: new Date().toISOString(),
+  acts: { ...previous.acts },
+  scripture: { ...(previous.scripture ?? {}) },
+};
 
-for (const [act, cfg] of Object.entries(ACTS)) {
+for (const [act, cfg] of Object.entries({ ...ACTS, ...ETREE, ...SETS })) {
   if (only && !only.has(act)) continue;
-  let entries = await buildAct(act, cfg);
+  const whole = Boolean(cfg.collection || cfg.minTotal);
+  let entries = cfg.collection
+    ? await buildEtree(act, cfg)
+    : cfg.minTotal
+      ? await buildSets(act, cfg)
+      : await buildAct(act, cfg);
   const before = entries.length;
-  if (verify) {
+  if (verify && !whole) {
     const ok = await pool(entries, 12, alive);
     entries = entries.filter((_, i) => ok[i]);
   }
@@ -309,12 +531,22 @@ for (const [act, cfg] of Object.entries(ACTS)) {
   console.log(`${act}: ${entries.length}/${before} kept`);
 }
 
+for (const [id, cfg] of Object.entries(SCRIPTURE)) {
+  if (only && !only.has(id)) continue;
+  const built = await buildScripture(id, cfg);
+  if (built) result.scripture[id] = built;
+}
+
 const lines = Object.entries(result.acts).map(
   ([act, v]) =>
     `    ${JSON.stringify(act)}: {\n      "items": ${JSON.stringify(v.items)},\n      "e": [\n${v.e.map((e) => "        " + JSON.stringify(e)).join(",\n")}\n      ]\n    }`,
 );
+const scriptureLines = Object.entries(result.scripture).map(
+  ([id, v]) =>
+    `    ${JSON.stringify(id)}: {\n      "item": ${JSON.stringify(v.item)},\n      "label": ${JSON.stringify(v.label)},\n      "books": [\n${v.books.map((b) => "        " + JSON.stringify(b)).join(",\n")}\n      ]\n    }`,
+);
 writeFileSync(
   OUT,
-  `{\n  "generated": ${JSON.stringify(result.generated)},\n  "acts": {\n${lines.join(",\n")}\n  }\n}\n`,
+  `{\n  "generated": ${JSON.stringify(result.generated)},\n  "acts": {\n${lines.join(",\n")}\n  },\n  "scripture": {\n${scriptureLines.join(",\n")}\n  }\n}\n`,
 );
 console.log("wrote", OUT);

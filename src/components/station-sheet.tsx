@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { airLabel, PLACES, stationsIn, type CategoryId, type Station } from "@/lib/stations";
 import { heardKey, type HeardShow } from "@/lib/heard";
-import { ACT_NAME, type TapeAct } from "@/lib/acts";
+import { ACT_NAME, SCRIPTURE_ACTS, type TapeAct } from "@/lib/acts";
+import { ScriptureBrowser } from "@/components/scripture-browser";
 import { ShowBrowser } from "@/components/show-browser";
 import { pickFor, type ShowPick } from "@/lib/show-pick";
 
@@ -23,13 +24,17 @@ export function StationSheet({
   initialShelf = null,
   onStation,
 }: Props) {
-  const [place, setPlace] = useState<string | null>(null);
+  // Jam opens on its first chip (Jam Bands); Archive shows everything until a chip narrows it.
+  const [place, setPlace] = useState<string | null>(category === "jam" ? "jam" : null);
   const [shelf, setShelf] = useState<TapeAct | null>(initialShelf);
 
   const all = stationsIn(category).filter((item) => live.has(item.id));
   // World and Pods stay empty until a place is picked; Archive shows everything and the chips narrow it.
   const gated = category === "world" || category === "pods";
-  const chipsFor = gated || category === "archive" ? PLACES[category as keyof typeof PLACES] : [];
+  const chipsFor =
+    gated || category === "archive" || category === "jam"
+      ? PLACES[category as keyof typeof PLACES]
+      : [];
   const places = chipsFor.filter((item) => all.some((s) => s.place === item.id));
   const picks = all
     .filter((item) => (gated ? item.place === place : !place || item.place === place))
@@ -102,12 +107,21 @@ export function StationSheet({
             </span>
           </button>
           {item.tape && shelf === item.tape ? (
-            <ShowBrowser
-              key={shelf}
-              act={shelf}
-              heard={heard}
-              onPlay={(pick) => onStation(item.id, pick)}
-            />
+            SCRIPTURE_ACTS.includes(item.tape) ? (
+              <ScriptureBrowser
+                key={shelf}
+                act={shelf}
+                heard={heard}
+                onPlay={(pick) => onStation(item.id, pick)}
+              />
+            ) : (
+              <ShowBrowser
+                key={shelf}
+                act={shelf}
+                heard={heard}
+                onPlay={(pick) => onStation(item.id, pick)}
+              />
+            )
           ) : null}
         </div>
       ))}

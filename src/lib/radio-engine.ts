@@ -33,6 +33,8 @@ export class RadioEngine {
   private tape: { token: string; index: number; count: number } | null = null;
   status: AirStatus = "off";
   onStatus: StatusHandler | null = null;
+  /** Called with the track index when a picked show moves on to its next track. */
+  onTrack: ((index: number) => void) | null = null;
 
   attach(audio: HTMLAudioElement) {
     this.detach();
@@ -57,6 +59,7 @@ export class RadioEngine {
       if (this.playGen !== this.generation) return;
       if (this.tape && this.audio && this.tape.index + 1 < this.tape.count) {
         this.tape.index += 1;
+        this.onTrack?.(this.tape.index);
         this.retries = 0;
         this.playGen = ++this.generation;
         this.audio.loop = false;

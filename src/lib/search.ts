@@ -1,4 +1,4 @@
-import { CATEGORIES, formatFreq, type Station } from "./stations.ts";
+import { CATEGORIES, formatFreq, PLACES, type Station } from "./stations.ts";
 import type { HeardShow } from "./heard.ts";
 import { ACT_NAME } from "./acts.ts";
 
@@ -7,6 +7,12 @@ export type SearchHit =
   | { kind: "show"; show: HeardShow; rank: number };
 
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label.toLowerCase()]));
+
+const PLACE_LABEL = Object.fromEntries(
+  Object.values(PLACES)
+    .flat()
+    .map((place) => [place.id, place.label.toLowerCase()]),
+);
 
 const flat = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -22,6 +28,7 @@ function fields(station: Station) {
       station.tag ?? "",
       dial,
       ...station.genres,
+      PLACE_LABEL[station.place ?? ""] ?? "",
       ...station.categories.map((c) => CATEGORY_LABEL[c] ?? ""),
     ]
       .join(" ")

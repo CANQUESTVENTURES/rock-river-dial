@@ -15,6 +15,7 @@ export type GenreId =
   | "jazz"
   | "blues"
   | "folk"
+  | "bluegrass"
   | "classical"
   | "electronic"
   | "ambient"
@@ -41,7 +42,9 @@ export type GenreId =
   | "mystery"
   | "horror"
   | "sci-fi"
-  | "space";
+  | "space"
+  | "scripture"
+  | "spoken word";
 
 type Genre = {
   id: GenreId;
@@ -53,7 +56,7 @@ type Genre = {
 };
 
 export const GENRES: Genre[] = [
-  { id: "rock", label: "Rock", children: ["classic rock", "alternative", "indie", "metal", "jam"] },
+  { id: "rock", label: "Rock", children: ["classic rock", "alternative", "indie", "metal"] },
   { id: "classic rock", label: "Classic Rock", aliases: ["classic"] },
   { id: "country", label: "Country" },
   { id: "jazz", label: "Jazz" },
@@ -77,7 +80,8 @@ export const GENRES: Genre[] = [
   { id: "adult contemporary", label: "Adult Contemporary", aliases: ["ac"] },
   { id: "r&b", label: "R&B", aliases: ["soul", "rnb"] },
   { id: "blues", label: "Blues" },
-  { id: "folk", label: "Folk" },
+  { id: "folk", label: "Folk", children: ["bluegrass"] },
+  { id: "bluegrass", label: "Bluegrass", aliases: ["newgrass", "string band"] },
   { id: "electronic", label: "Electronic", children: ["ambient", "dance"], aliases: ["edm"] },
   { id: "ambient", label: "Ambient", aliases: ["chill", "chillout"] },
   { id: "dance", label: "Dance" },
@@ -98,6 +102,17 @@ export const GENRES: Genre[] = [
   { id: "horror", label: "Horror", aliases: ["scary", "spooky"] },
   { id: "sci-fi", label: "Sci-Fi", aliases: ["science fiction", "scifi"] },
   { id: "space", label: "Space", aliases: ["nasa", "apollo"] },
+  {
+    id: "spoken word",
+    label: "Spoken Word",
+    children: ["scripture"],
+    aliases: ["audiobook", "readings", "librivox"],
+  },
+  {
+    id: "scripture",
+    label: "Scripture",
+    aliases: ["bible", "quran", "koran", "gita", "tao", "dhammapada", "mormon", "holy book"],
+  },
 ];
 
 /** The chips shown when the search box is focused and empty. */
@@ -164,7 +179,7 @@ export function suggestGenres(text: string, stations: readonly Station[], limit 
 
 export type GenreGroup = { key: "local" | "more" | "acts"; label: string; stations: Station[] };
 
-/** Rockford, Beloit, Janesville, and the Rock River area first, then everything else, then Jam Bands and Archive acts. */
+/** Rockford, Beloit, Janesville, and the Rock River area first, then everything else, then Jam and Archive acts. */
 export function genreResults(id: GenreId, stations: readonly Station[]): GenreGroup[] {
   const match = stations.filter((station) => hasGenre(station, id));
   const byName = (a: Station, b: Station) => a.name.localeCompare(b.name);
@@ -177,6 +192,6 @@ export function genreResults(id: GenreId, stations: readonly Station[]): GenreGr
   return [
     { key: "local" as const, label: "Local · Rockford, Beloit, Janesville", stations: local },
     { key: "more" as const, label: "More stations", stations: rest },
-    { key: "acts" as const, label: "Jam Bands and Archive", stations: acts },
+    { key: "acts" as const, label: "Jam and Archive", stations: acts },
   ].filter((group) => group.stations.length > 0);
 }

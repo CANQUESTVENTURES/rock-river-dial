@@ -60,24 +60,37 @@ test("tape tokens only ever resolve to allowlisted hosts", () => {
   assert.equal(trackUrl("not a token!", 0), null);
 });
 
-test("live-show acts are Jam Bands and the other archives are Archive", () => {
-  const jam = ["phish", "dead", "kglw"];
-  for (const id of jam) {
-    assert.deepEqual(
-      STATIONS.find((s) => s.id === id)?.categories,
-      ["jam"],
-      `${id} must be Jam Bands only`,
+test("live-show acts are Jam and the other archives are Archive", () => {
+  const jam = STATIONS.filter((s) => s.tape && s.categories.includes("jam"));
+  assert.ok(jam.length >= 30, "the Jam tab should hold the bands");
+  for (const s of jam) {
+    assert.deepEqual(s.categories, ["jam"], `${s.id} must be Jam only`);
+    assert.ok(
+      ["jam", "indie", "morejam", "electronic"].includes(s.place),
+      `${s.id} needs a Jam sub-chip`,
     );
   }
-  const archive = STATIONS.filter((s) => s.tape && !jam.includes(s.id));
-  assert.ok(archive.length >= 9);
+  const chips = (place) => jam.filter((s) => s.place === place).map((s) => s.id);
+  assert.deepEqual(chips("jam"), ["phish", "dead", "kglw", "ween", "papadosio"]);
+  assert.ok(
+    chips("indie").includes("mmj") && chips("indie").includes("low") && chips("indie").length === 8,
+  );
+  assert.ok(chips("morejam").includes("sci") && chips("morejam").includes("biscuits"));
+  assert.deepEqual(chips("electronic").sort(), ["desertdwellers", "ott", "prydz", "tipper"]);
+
+  const archive = STATIONS.filter((s) => s.tape && !s.categories.includes("jam"));
+  assert.ok(archive.length >= 15);
   for (const s of archive) {
     assert.deepEqual(s.categories, ["archive"], `${s.id} must be Archive only`);
     assert.ok(
-      ["talk", "otr", "comedy", "space"].includes(s.place),
+      ["talk", "otr", "comedy", "space", "scripture"].includes(s.place),
       `${s.id} needs an Archive sub-chip`,
     );
   }
+  assert.deepEqual(
+    archive.filter((s) => s.place === "scripture").map((s) => s.id),
+    ["kjv", "quran", "gita", "tao", "dhammapada", "mormon"],
+  );
   assert.ok(
     STATIONS.filter((s) => !s.tape).every(
       (s) => !s.categories.some((c) => c === "archive" || c === "jam"),
@@ -85,20 +98,63 @@ test("live-show acts are Jam Bands and the other archives are Archive", () => {
   );
 });
 
-test("the archive.org index is well formed and only points at allowlisted hosts", async () => {
-  const { INDEX_ACTS } = await import("../src/lib/acts.ts");
-  const { sampleIndexUrls, yearsFor, showsFor } = await import("../src/lib/tapes.ts");
+test("the archive.org index is well formed", async () => {
+  const { default: index } = await import("../src/lib/archive-index.json", {
+    with: { type: "json" },
+  });
+  const { INDEX_ACTS, SCRIPTURE_ACTS } = await import("../src/lib/acts.ts");
+  const { yearsFor, showsFor, scriptureBooks, scriptureSections, trackUrl } =
+    await import("../src/lib/tapes.ts");
+  const safe = /^[A-Za-z0-9._-]+$/;
   for (const act of INDEX_ACTS) {
-    const urls = sampleIndexUrls(act, 500);
-    assert.ok(urls.length >= 10, `${act} has too few episodes`);
-    for (const url of urls)
-      assert.match(url, /^https:\/\/archive\.org\/download\/[^/]+\/[^/]+\.mp3$/i);
-    assert.equal(new Set(urls).size, urls.length, `${act} has duplicate episodes`);
+    const data = index.acts[act];
+    assert.ok(data && data.e.length >= 1, `${act} has no episodes`);
+    for (const id of data.items) assert.match(id, safe, `${act}: odd item id ${id}`);
+    for (const [at, file, date, title] of data.e) {
+      assert.ok(data.items[at], `${act}: bad item index`);
+      assert.ok(file === "" || /\.mp3$/i.test(file), `${act}: ${file} is not an mp3`);
+      assert.match(date, /^(\d{4}(-\d{2}(-\d{2})?)?)?$/);
+      assert.equal(typeof title, "string");
+    }
     const years = await yearsFor(act);
     assert.ok(years.length > 0, `${act} has no years`);
     const shows = await showsFor(act, years[0]);
-    assert.ok(shows.length > 0 && shows.every((x) => x.ref && x.label));
+    assert.ok(shows.length > 0 && shows.every((x) => x.ref && x.label), `${act}: empty year`);
   }
+  for (const act of SCRIPTURE_ACTS) {
+    const sections = scriptureSections(act);
+    assert.ok(sections.length >= 5, `${act} has too few sections`);
+    for (const sec of sections)
+      assert.match(sec.url, /^https:\/\/archive\.org\/download\/[^/]+\/[^/]+\.mp3$/i);
+    assert.equal(
+      new Set(sections.map((x) => x.ref)).size,
+      sections.length,
+      `${act}: duplicate refs`,
+    );
+    assert.equal(trackUrl(`s.${act}.1`, 0), sections[1].url);
+    assert.equal(trackUrl(`s.${act}.1`, sections.length), null);
+    assert.ok(scriptureBooks(act).length >= 1);
+  }
+  assert.equal(scriptureBooks("kjv").length, 66);
+  assert.equal(scriptureBooks("kjv")[0].title, "Genesis");
+  assert.equal(scriptureBooks("kjv")[0].testament, "Old Testament");
+  assert.equal(scriptureBooks("kjv")[65].title, "Revelation");
+  assert.equal(scriptureBooks("kjv")[65].testament, "New Testament");
+  assert.equal(trackUrl("s.nope.0", 0), null);
+});
+
+test("uncleared fan uploads sit behind one flag", async () => {
+  const { UNCLEARED_ACTS, ACTS } = await import("../src/lib/acts.ts");
+  assert.deepEqual([...UNCLEARED_ACTS].sort(), [
+    "artbell",
+    "bobray",
+    "desertdwellers",
+    "ott",
+    "prydz",
+    "shepherd",
+    "tipper",
+  ]);
+  for (const act of UNCLEARED_ACTS) assert.ok(ACTS.includes(act), `${act} is on in the test build`);
 });
 
 test("search matches name, call letters, frequency, city and heard shows", async () => {
@@ -138,15 +194,28 @@ test("every station and act is tagged with real genres, and only the Rock River 
     for (const g of s.genres) assert.ok(known.has(g), `${s.id}: unknown genre ${g}`);
   }
   for (const id of POPULAR) assert.ok(known.has(id), `popular genre ${id} is not defined`);
-  assert.deepEqual(
-    STATIONS.filter((s) => s.local)
-      .map((s) => s.id)
-      .sort(),
-    ["wgfb", "wrtb"],
-  );
+  const local = STATIONS.filter((s) => s.local).map((s) => s.id);
+  for (const id of [
+    "wgfb",
+    "wrtb",
+    "wzok",
+    "wkgl",
+    "wxxq",
+    "wrok",
+    "wxrx",
+    "wnta",
+    "wjvl",
+    "wclo",
+    "wbel",
+  ]) {
+    assert.ok(local.includes(id), `${id} should be local`);
+  }
+  // Only radio stations are local, never the archive acts or far-off streams.
+  for (const s of STATIONS.filter((x) => x.local)) assert.ok(!s.tape, `${s.id} is an act`);
+  assert.ok(!local.includes("wjjo") && !local.includes("wgn") && !local.includes("wnyc"));
 });
 
-test("genre results list local first, then other stations, then Jam Bands and Archive acts", async () => {
+test("genre results list local first, then other stations, then Jam and Archive acts", async () => {
   const { genreResults, suggestGenres } = await import("../src/lib/genres.ts");
   const ids = (groups, key) => groups.find((g) => g.key === key)?.stations.map((s) => s.id) ?? [];
 
@@ -155,11 +224,13 @@ test("genre results list local first, then other stations, then Jam Bands and Ar
     country.map((g) => g.key),
     ["local"],
   );
-  assert.deepEqual(ids(country, "local"), ["wrtb"]);
+  for (const id of ["wrtb", "wxxq", "wjvl", "wfps"])
+    assert.ok(ids(country, "local").includes(id), `${id} is local country`);
 
   const pop = genreResults("pop", STATIONS);
   assert.deepEqual(pop.map((g) => g.key).slice(0, 2), ["local", "more"]);
-  assert.deepEqual(ids(pop, "local"), ["wgfb"]);
+  assert.ok(ids(pop, "local").includes("wgfb") && ids(pop, "local").includes("wzok"));
+  assert.ok(ids(pop, "local").every((id) => STATIONS.find((s) => s.id === id).local));
   assert.ok(ids(pop, "more").includes("wmgn"));
   // Dial stations that reach the stateline come before internet streams.
   const more = pop.find((g) => g.key === "more").stations;
@@ -171,8 +242,9 @@ test("genre results list local first, then other stations, then Jam Bands and Ar
   const rock = genreResults("rock", STATIONS);
   assert.deepEqual(
     rock.map((g) => g.key),
-    ["more", "acts"],
+    ["local", "more", "acts"],
   );
+  assert.ok(ids(rock, "local").includes("wxrx") && ids(rock, "local").includes("wkgl"));
   assert.ok(ids(rock, "more").includes("wjjo") && ids(rock, "acts").includes("phish"));
 
   const otr = genreResults("old-time radio", STATIONS);

@@ -55,6 +55,7 @@ function Home() {
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
   const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
+  const tapeTitles = useRef<string[]>([]);
   const install = useInstall();
   useViewportHeight();
 
@@ -70,8 +71,13 @@ function Home() {
     if (!el) return;
     radio.attach(el);
     radio.onStatus = setStatus;
+    radio.onTrack = (index) => {
+      const title = tapeTitles.current[index];
+      if (title) setCue((current) => (current ? { ...current, title } : current));
+    };
     return () => {
       radio.onStatus = null;
+      radio.onTrack = null;
       radio.detach();
     };
   }, []);
@@ -162,7 +168,7 @@ function Home() {
       const params = new URLSearchParams({ act: next.tape });
       if (pick?.ref) params.set("ref", pick.ref);
       else if (pick?.date) params.set("date", pick.date);
-      else if (pick?.year) {
+      else if (pick?.year !== undefined) {
         params.set("year", String(pick.year));
         if (pick.month) params.set("month", String(pick.month));
       }
@@ -175,10 +181,12 @@ function Home() {
             count?: number;
             date?: string;
             ref?: string;
+            titles?: string[];
             title?: string;
             artist?: string;
           };
           if (!body.token || !body.count) throw new Error("down");
+          tapeTitles.current = body.titles ?? [];
           radio.playTape(body.token, body.count, next.id);
           if (body.title) setCue({ id: next.id, title: body.title, artist: body.artist ?? "" });
           if (body.title) {

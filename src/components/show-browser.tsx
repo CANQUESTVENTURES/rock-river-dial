@@ -37,17 +37,19 @@ export function ShowBrowser({
   const months = [...new Set(shows.map(monthOf).filter((m) => m > 0))].sort((a, b) => a - b);
   const hasLoose = shows.some((show) => monthOf(show) === 0);
   const showMonths = months.length > 0;
-  const monthShows = !year
-    ? []
-    : !showMonths
-      ? shows
-      : month === null
-        ? []
-        : shows.filter((show) => monthOf(show) === month);
-  const heardYears = new Set(mine.map((item) => Number(item.date.slice(0, 4))).filter(Boolean));
+  const monthShows =
+    year === null
+      ? []
+      : !showMonths
+        ? shows
+        : month === null
+          ? []
+          : shows.filter((show) => monthOf(show) === month);
+  const yearOf = (item: HeardShow) => (item.date ? Number(item.date.slice(0, 4)) : 0);
+  const heardYears = new Set(mine.map(yearOf));
   const heardMonths = new Set(
     mine
-      .filter((item) => !year || Number(item.date.slice(0, 4)) === year)
+      .filter((item) => year === null || yearOf(item) === year)
       .map((item) => (item.date.length >= 7 ? Number(item.date.slice(5, 7)) : 0)),
   );
 
@@ -63,7 +65,7 @@ export function ShowBrowser({
   }, [act]);
 
   useEffect(() => {
-    if (!year) {
+    if (year === null) {
       setShows([]);
       return;
     }
@@ -79,8 +81,10 @@ export function ShowBrowser({
 
   const shuffleLabel = month
     ? `Shuffle ${MONTHS[month - 1]} ${year}`
-    : year
-      ? `Shuffle ${year}`
+    : year !== null
+      ? year === 0
+        ? "Shuffle other sets"
+        : `Shuffle ${year}`
       : "Shuffle any episode";
 
   return (
@@ -88,7 +92,7 @@ export function ShowBrowser({
       <button
         type="button"
         className="show-shuffle"
-        onClick={() => onPlay(year ? { year, month: month || undefined } : undefined)}
+        onClick={() => onPlay(year !== null ? { year, month: month || undefined } : undefined)}
       >
         {shuffleLabel}
       </button>
@@ -106,12 +110,12 @@ export function ShowBrowser({
               setYear(year === item ? null : item);
             }}
           >
-            {item}
+            {item === 0 ? "Other" : item}
             {heardYears.has(item) ? <span className="heard-dot" aria-hidden="true" /> : null}
           </button>
         ))}
       </div>
-      {year && showMonths ? (
+      {year !== null && showMonths ? (
         <div className="place-row" role="group" aria-label="Month">
           {months.map((item) => (
             <button

@@ -1,7 +1,7 @@
 import type { Station } from "./stations.ts";
 import type { TapeAct } from "./acts.ts";
-import { episodeFromFeed, sampleIndexUrls } from "./tapes.ts";
-import { INDEX_ACTS, RELISTEN_SLUG } from "./acts.ts";
+import { episodeFromFeed, sampleIndexUrls, scriptureSections } from "./tapes.ts";
+import { INDEX_ACTS, RELISTEN_SLUG, SCRIPTURE_ACTS } from "./acts.ts";
 
 const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
@@ -206,7 +206,7 @@ async function probeRelisten(slug: string, mode: ProbeMode): Promise<ProbeResult
 
 /** Archive.org acts: a few random episodes from the bundled index must answer with audio. */
 async function probeIndex(act: TapeAct, mode: ProbeMode): Promise<ProbeResult> {
-  const urls = sampleIndexUrls(act, 4);
+  const urls = await sampleIndexUrls(act, 4);
   if (urls.length === 0) return bad("empty index");
   for (const url of urls) {
     const result =
@@ -214,6 +214,22 @@ async function probeIndex(act: TapeAct, mode: ProbeMode): Promise<ProbeResult> {
     if (result.ok) return result;
   }
   return bad("no sampled episode answered");
+}
+
+/** Scripture texts: the first, a middle, and the last section of the text must stream. */
+async function probeScripture(act: TapeAct, mode: ProbeMode): Promise<ProbeResult> {
+  const sections = scriptureSections(act);
+  if (sections.length === 0) return bad("empty index");
+  const picks = [sections[0]!, sections[Math.floor(sections.length / 2)]!, sections.at(-1)!];
+  let last: ProbeResult = bad("no section answered");
+  for (const section of picks) {
+    last =
+      mode === "deep"
+        ? await deepAudio(section.url, 25000, 8000)
+        : await quickAudio(section.url, 8000);
+    if (!last.ok) return bad(`section "${section.title}": ${last.reason}`);
+  }
+  return last;
 }
 
 /** Does this station's stream, feed, or archive answer with audio right now? */
@@ -225,6 +241,8 @@ export async function checkStation(
   if (station.tape && RELISTEN_SLUG[station.tape])
     return probeRelisten(RELISTEN_SLUG[station.tape]!, mode);
   if (station.tape && INDEX_ACTS.includes(station.tape)) return probeIndex(station.tape, mode);
+  if (station.tape && SCRIPTURE_ACTS.includes(station.tape))
+    return probeScripture(station.tape, mode);
   if (station.feed) return probeFeed(station, mode);
   if (station.stream)
     return mode === "deep" ? deepAudio(station.stream) : quickAudio(station.stream);
