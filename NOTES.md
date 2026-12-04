@@ -21,7 +21,11 @@ Deploy steps are in `DEPLOY_CLOUDFLARE.md`. `@tanstack/react-start` must stay at
 
 One screen, no other routes. Top to bottom: header (install, hiss reduction, power), the dial with a live spectrum behind the scale, the LED readout with station info and now-playing, band switch and seek, volume, then category buttons and the station list.
 
-Categories (equal-width tabs, then a search button): News, Music, Sports, World, Pods, Archive. Archive holds the picks that play recorded shows (Prairie Home, Phish, Grateful Dead). A category with no answering station is hidden. World and Pods are split into place chips (also hidden when empty).
+Seven category tabs in a 4-column grid (two rows of at least 44px buttons): News, Music, Sports, World, Pods, Jam Bands, Archive. The search field is the eighth cell of that grid: it fills the cell the tabs leave over and widens to a full row while you type. Search covers every station and archive act (name, call letters, frequency, city, format, category) plus shows you have heard; Enter or a tap tunes the top result.
+
+**Jam Bands** is the live-show tab: Phish, Grateful Dead, King Gizzard & the Lizard Wizard. Each has a year/month picker, random shuffle and a Heard memory. They come from the Live Music Archive through Relisten (archive.org audio); these are taper recordings the bands allow. No other bands are planned.
+
+**Archive** is spoken word and non-music audio, with sub-chips (Talk, Old-Time Radio, Comedy, Space): Prairie Home Companion, Art Bell (Coast to Coast AM / Dreamland), The Shadow, X Minus One, Dragnet, Lights Out, Bob and Ray, Jean Shepherd, and NASA Apollo mission highlight reels. A tab with no answering station is hidden. World and Pods are split into place chips (also hidden when empty).
 
 The visualizer lives only on this screen: a full-screen stage canvas behind the cabinet, a spectrum inside the dial, and a cabinet/LED/needle glow that follows the bass. Nothing else draws audio.
 
@@ -44,6 +48,22 @@ Live radio is chunked. Finite files (Phish, Dead, Prairie Home, podcast episodes
 `npm run check:stations` reads real audio bytes from every station, feed, and archive (sniffing MP3/AAC/Ogg headers), retries, and exits 1 if anything is dead. `-- --write` refreshes `src/lib/station-health.json`; the app never shows stations listed there. At runtime the bottom strip re-checks everything through the proxy (the same path playback uses), keeps the result in `localStorage` for 20 minutes, and hides whatever does not answer.
 
 Podcasts are RSS: the latest enclosure plays. Prairie Home (Archive tab) comes from the public-radio archive, Saturdays 1996 to 2016. Phish and the Dead come from Relisten. Heard shows are kept in `localStorage` under `rock-river-heard`, capped at 36.
+
+## Archive sources and rights
+
+The archive.org acts are listed in `src/lib/archive-index.json` (rebuild with `node scripts/build-archive-index.mjs`, which reads archive.org item metadata and HEAD-checks every file). Tracks stream through `/api/air` and the track URL allowlist is `https://archive.org/download/` (plus `https://phish.in/blob/` for Relisten). Each episode has a stable `ref` so Heard survives an index rebuild.
+
+| Act                                          | Source items                                                                                                                             | Status                                                                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Shadow, X Minus One, Dragnet, Lights Out | archive.org old-time-radio collections (Old Time Radio Researchers "Single Episodes" items, plus a Shadow and a Lights Out archive item) | Old-time radio broadcasts widely treated as public domain. The OTRR packagings carry Creative Commons NC licenses. Private test: fine. Confirm before launch. |
+| NASA Apollo                                  | NASA "Apollo N Highlights" audio reels on archive.org (Apollo 7 to 17)                                                                   | Public domain (NASA).                                                                                                                                         |
+| Art Bell (Coast to Coast AM, Dreamland)      | Fan uploads on archive.org                                                                                                               | **Copyright belongs to Premiere Networks.** Fine for a private test; needs a rights review before any public launch.                                          |
+| Jean Shepherd                                | Fan uploads on archive.org (WOR broadcasts)                                                                                              | **Fan uploads. Rights unclear; needs rights review before any public launch.**                                                                                |
+| Bob and Ray                                  | Fan uploads on archive.org                                                                                                               | **Fan uploads. Rights unclear; needs rights review before any public launch.**                                                                                |
+| Prairie Home Companion                       | public-radio.org archive                                                                                                                 | Rights belong to the producers. Same caution before launch.                                                                                                   |
+| Phish, Grateful Dead, King Gizzard           | Live Music Archive taper recordings via Relisten                                                                                         | Bands allow non-commercial taping and trading. Check the terms before public launch.                                                                          |
+
+Health: `npm run check:stations` samples four random episodes of each archive.org act and reads audio bytes; an act with no answering sample is hidden. At play time a pick that fails is skipped for another episode.
 
 ## PWA and lock screen
 
@@ -69,7 +89,7 @@ Podcasts are RSS: the latest enclosure plays. Prairie Home (Archive tab) comes f
 ## Things that will confuse a listener if forgotten
 
 - Bears and Sox are one station (ESPN 1000). Cubs on 104.3 and 670 The Score are one broadcast. Packers on 95.7 is music until Sunday.
-- Archive shows are picked by year and month inside each Archive entry; plays stay under Heard.
+- Archive and Jam Band acts are picked by year and month inside each entry; plays stay under Heard.
 - Search (magnifier next to the tabs) matches name, call letters, frequency, city and format, plus shows you have heard. Enter or a tap tunes the top result.
 - A few podcast feeds time out on the first probe and recover on the retry.
 - Some streams use non-standard ports or plain http; the proxy fetches them server-side, and the link check hides any the Worker cannot reach.

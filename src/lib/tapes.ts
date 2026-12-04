@@ -1,17 +1,19 @@
 import { stationById } from "./stations.ts";
+import { ACT_NAME, INDEX_ACTS, RELISTEN_SLUG, type TapeAct } from "./acts.ts";
+import archiveIndex from "./archive-index.json" with { type: "json" };
 
-import type { TapeAct } from "./acts.ts";
 export type { TapeAct };
 
-export type ShowHit = { date: string; label: string };
+export type ShowHit = { date: string; label: string; ref?: string };
 
-export type TapeQuery = { date?: string; year?: number; month?: number };
+export type TapeQuery = { date?: string; year?: number; month?: number; ref?: string };
 
-type Tape = {
+export type Tape = {
   token: string;
   title: string;
   artist: string;
   date: string;
+  ref?: string;
   tracks: string[];
 };
 
@@ -112,15 +114,124 @@ function shuffle<T>(list: T[]): T[] {
   return next;
 }
 
+type IndexEntry = { act: TapeAct; ref: string; url: string; date: string; title: string };
+
+type IndexFile = {
+  acts: Record<string, { items: string[]; e: [number, string, string, string][] }>;
+};
+
+const indexCache = new Map<TapeAct, IndexEntry[]>();
+
+function isIndexAct(act: TapeAct): boolean {
+  return INDEX_ACTS.includes(act);
+}
+
+/** Short stable id for an episode, so "heard" survives an index rebuild. */
+function refOf(item: string, file: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of `${item}/${file}`)
+    hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
+  return hash.toString(36);
+}
+
+export function archiveUrl(item: string, file: string): string {
+  return `https://archive.org/download/${item}/${encodeURIComponent(file)}`;
+}
+
+function entriesOf(act: TapeAct): IndexEntry[] {
+  const cached = indexCache.get(act);
+  if (cached) return cached;
+  const data = (archiveIndex as unknown as IndexFile).acts[act];
+  const entries = (data?.e ?? []).map(([itemAt, file, date, title]) => {
+    const item = data!.items[itemAt]!;
+    return {
+      act,
+      ref: refOf(item, file),
+      url: archiveUrl(item, file),
+      date,
+      title: title || file.replace(/\.mp3$/i, ""),
+    };
+  });
+  indexCache.set(act, entries);
+  return entries;
+}
+
+function showLabel(entry: IndexEntry): string {
+  const when =
+    entry.date.length === 10
+      ? new Date(`${entry.date}T00:00:00Z`).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        })
+      : entry.date.length === 7
+        ? new Date(`${entry.date}-01T00:00:00Z`).toLocaleDateString("en-US", {
+            month: "short",
+            timeZone: "UTC",
+          })
+        : "";
+  return when ? `${when} · ${entry.title}` : entry.title;
+}
+
+/** A few episode URLs of an archive.org act, for the station health check. */
+export function sampleIndexUrls(act: TapeAct, count: number): string[] {
+  return shuffle(entriesOf(act))
+    .slice(0, count)
+    .map((entry) => entry.url);
+}
+
+async function pickIndex(act: TapeAct, query: TapeQuery): Promise<Tape> {
+  let pool = entriesOf(act);
+  if (query.ref) pool = pool.filter((entry) => entry.ref === query.ref);
+  else if (query.date) pool = pool.filter((entry) => entry.date === query.date);
+  else if (query.year) {
+    pool = pool.filter((entry) => entry.date.startsWith(String(query.year)));
+    if (query.month) {
+      const month = String(query.month).padStart(2, "0");
+      pool = pool.filter((entry) => entry.date.slice(5, 7) === month);
+    }
+  }
+  const tries = query.ref || query.date ? pool.slice(0, 3) : shuffle(pool).slice(0, 6);
+  for (const entry of tries) {
+    try {
+      if (!(await rangedAudio(entry.url))) continue;
+    } catch {
+      continue;
+    }
+    const title = entry.date.length === 10 ? `${entry.date} · ${entry.title}` : entry.title;
+    return {
+      token: encodeTracks([entry.url]),
+      title,
+      artist: ACT_NAME[act],
+      date: entry.date,
+      ref: entry.ref,
+      tracks: [entry.url],
+    };
+  }
+  throw new Error("no episode");
+}
+
 export async function yearsFor(act: TapeAct): Promise<number[]> {
   const cached = yearsCache.get(act);
   if (cached) return cached;
+  if (isIndexAct(act)) {
+    const years = [
+      ...new Set(
+        entriesOf(act)
+          .filter((entry) => entry.date)
+          .map((entry) => Number(entry.date.slice(0, 4))),
+      ),
+    ].sort((a, b) => b - a);
+    yearsCache.set(act, years);
+    return years;
+  }
   if (act === "phc") {
     const years = [...new Set(phcDays().map((day) => day.getUTCFullYear()))].sort((a, b) => b - a);
     yearsCache.set(act, years);
     return years;
   }
-  const slug = act === "phish" ? "phish" : "grateful-dead";
+  const slug = RELISTEN_SLUG[act];
+  if (!slug) throw new Error("no years");
   const res = await fetch(`https://api.relisten.net/api/v2/artists/${slug}/years`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     redirect: "follow",
@@ -140,6 +251,13 @@ export async function showsFor(act: TapeAct, year: number): Promise<ShowHit[]> {
   const key = `${act}:${year}`;
   const cached = showsCache.get(key);
   if (cached) return cached;
+  if (isIndexAct(act)) {
+    const shows = entriesOf(act)
+      .filter((entry) => entry.date.startsWith(String(year)))
+      .map((entry) => ({ date: entry.date, label: showLabel(entry), ref: entry.ref }));
+    showsCache.set(key, shows);
+    return shows;
+  }
   if (act === "phc") {
     const shows = phcDays(year).map((day) => {
       const label = day.toLocaleDateString("en-US", {
@@ -152,7 +270,8 @@ export async function showsFor(act: TapeAct, year: number): Promise<ShowHit[]> {
     showsCache.set(key, shows);
     return shows;
   }
-  const slug = act === "phish" ? "phish" : "grateful-dead";
+  const slug = RELISTEN_SLUG[act];
+  if (!slug) throw new Error("no shows");
   const res = await fetch(`https://api.relisten.net/api/v2/artists/${slug}/years/${year}`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     redirect: "follow",
@@ -251,7 +370,7 @@ function tapeFromShow(show: RelistenShow, artist: string): Tape | null {
   return { token: encodeTracks(tracks), title, artist, date, tracks };
 }
 
-async function showOn(slug: "phish" | "grateful-dead", date: string): Promise<RelistenShow | null> {
+async function showOn(slug: string, date: string): Promise<RelistenShow | null> {
   const res = await fetch(`https://api.relisten.net/api/v2/artists/${slug}/shows/${date}`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     redirect: "follow",
@@ -261,9 +380,10 @@ async function showOn(slug: "phish" | "grateful-dead", date: string): Promise<Re
   return (await res.json()) as RelistenShow;
 }
 
-async function pickRelisten(act: "phish" | "dead", query: TapeQuery): Promise<Tape> {
-  const slug = act === "phish" ? "phish" : "grateful-dead";
-  const artist = act === "phish" ? "Phish" : "Grateful Dead";
+async function pickRelisten(act: TapeAct, query: TapeQuery): Promise<Tape> {
+  const slug = RELISTEN_SLUG[act];
+  if (!slug) throw new Error("no show");
+  const artist = ACT_NAME[act];
   let dates: string[] = [];
   if (query.date) dates = [query.date];
   else if (query.year) {
@@ -297,7 +417,11 @@ async function pickRelisten(act: "phish" | "dead", query: TapeQuery): Promise<Ta
 }
 
 export async function pickAct(act: TapeAct, query: TapeQuery = {}): Promise<Tape> {
-  const tape = act === "phc" ? await pickPhc(query) : await pickRelisten(act, query);
+  const tape = isIndexAct(act)
+    ? await pickIndex(act, query)
+    : act === "phc"
+      ? await pickPhc(query)
+      : await pickRelisten(act, query);
   remember(tape, act);
   return tape;
 }

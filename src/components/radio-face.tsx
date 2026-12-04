@@ -1,14 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Power,
-  Search,
-  Volume2,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AudioLines, ChevronLeft, ChevronRight, Download, Power, Volume2 } from "lucide-react";
 import {
   CATEGORIES,
   formatFreq,
@@ -24,11 +15,14 @@ import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
 import type { Now } from "@/lib/use-now-playing";
 import { Dial } from "@/components/dial";
-import { SearchPanel } from "@/components/search-panel";
+import { SearchBar, SearchResults } from "@/components/search-panel";
+import { searchAll, type SearchHit } from "@/lib/search";
 import { StationSheet } from "@/components/station-sheet";
-import type { ShowPick } from "@/components/show-browser";
+import { pickFor, type ShowPick } from "@/lib/show-pick";
 import { usePulse } from "@/lib/use-pulse";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+
+const COLUMNS = 4;
 
 const STATUS_LABEL: Record<AirStatus, string> = {
   off: "Standby",
@@ -84,11 +78,12 @@ export function RadioFace({
   const tabsRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<CategoryId | null>(null);
   const [shelf, setShelf] = useState<TapeAct | null>(null);
-  const [searching, setSearching] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState("");
+  const searching = focused || query.trim() !== "";
   usePulse(cabinetRef, reduced);
 
-  // With the on-screen keyboard up there is little room: bring the tab row to the top of the visible area.
+  // With the on-screen keyboard up there is little room: bring the tab grid to the top of the visible area.
   useEffect(() => {
     if (!searching) return;
     const bring = (behavior: ScrollBehavior) => {
@@ -113,19 +108,36 @@ export function RadioFace({
   }, [searching]);
 
   function closeSearch(backToTop: boolean) {
-    setSearching(false);
     setQuery("");
-    if (backToTop) {
-      (document.activeElement as HTMLElement | null)?.blur();
-      cabinetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    setFocused(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (backToTop) cabinetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  function pickHit(hit: SearchHit) {
+    if (hit.kind === "show") {
+      closeSearch(true);
+      onStation(hit.show.act, pickFor(hit.show));
+      return;
     }
+    const item = hit.station;
+    if (item.tape) {
+      closeSearch(false);
+      setOpen(item.categories[0] ?? "archive");
+      setShelf(item.tape);
+      return;
+    }
+    closeSearch(true);
+    onStation(item.id);
   }
 
   const onDial = stationsOn(band).filter((item) => live.has(item.id));
   const categories = CATEGORIES.filter((category) =>
     stationsIn(category.id).some((item) => live.has(item.id)),
   );
-  const searchable = STATIONS.filter((item) => live.has(item.id));
+  const searchable = useMemo(() => STATIONS.filter((item) => live.has(item.id)), [live]);
+  const hits = useMemo(() => searchAll(query, searchable, heard), [query, searchable, heard]);
+  const freeCells = (COLUMNS - (categories.length % COLUMNS)) % COLUMNS;
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
   const name = station ? station.name : power ? "Open channel" : "Rock River Dial";
   const meta = station
@@ -255,63 +267,45 @@ export function RadioFace({
           />
         </label>
 
-        <div ref={tabsRef} className="tab-row mt-2">
-          <div className="cats" role="group" aria-label="Station categories">
-            {categories.map((category) => {
-              const active = !searching && open === category.id;
-              const here = Boolean(power && station?.categories.includes(category.id));
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  className={here && !active ? "cat is-live" : "cat"}
-                  aria-expanded={active}
-                  aria-pressed={active}
-                  onClick={() => {
-                    if (searching) closeSearch(false);
-                    setShelf(null);
-                    setOpen(active ? null : category.id);
-                  }}
-                >
-                  {category.label}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className="seek search-toggle"
-            aria-label={searching ? "Close search" : "Search stations and shows"}
-            aria-expanded={searching}
-            aria-pressed={searching}
-            onClick={() => (searching ? closeSearch(false) : setSearching(true))}
-          >
-            {searching ? <X size={18} /> : <Search size={18} />}
-          </button>
+        <div ref={tabsRef} className="tabs mt-2" role="group" aria-label="Station categories">
+          {categories.map((category) => {
+            const active = !searching && open === category.id;
+            const here = Boolean(power && station?.categories.includes(category.id));
+            return (
+              <button
+                key={category.id}
+                type="button"
+                className={here && !active ? "tab is-live" : "tab"}
+                aria-expanded={active}
+                aria-pressed={active}
+                onClick={() => {
+                  if (searching) closeSearch(false);
+                  setShelf(null);
+                  setOpen(active ? null : category.id);
+                }}
+              >
+                {category.label}
+              </button>
+            );
+          })}
+          <SearchBar
+            query={query}
+            active={searching}
+            span={freeCells === 0 ? COLUMNS : freeCells}
+            onQuery={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onEnter={() => hits[0] && pickHit(hits[0])}
+            onEscape={() => closeSearch(false)}
+          />
         </div>
 
         {searching ? (
-          <SearchPanel
+          <SearchResults
             query={query}
-            onQuery={setQuery}
-            stations={searchable}
-            heard={heard}
+            hits={hits}
             playingId={power ? (station?.id ?? null) : null}
-            onClose={() => closeSearch(false)}
-            onStation={(item) => {
-              if (item.tape) {
-                closeSearch(false);
-                setOpen("archive");
-                setShelf(item.tape);
-                return;
-              }
-              closeSearch(true);
-              onStation(item.id);
-            }}
-            onShow={(show) => {
-              closeSearch(true);
-              onStation(show.act, { date: show.date });
-            }}
+            onPick={pickHit}
           />
         ) : open ? (
           <StationSheet

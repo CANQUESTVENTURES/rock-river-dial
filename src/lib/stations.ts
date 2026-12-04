@@ -1,6 +1,8 @@
+import type { TapeAct } from "./acts.ts";
+
 export type Band = "fm" | "am";
 
-export type CategoryId = "news" | "music" | "sports" | "world" | "pods" | "archive";
+export type CategoryId = "news" | "music" | "sports" | "world" | "pods" | "jam" | "archive";
 
 export type Station = {
   id: string;
@@ -23,7 +25,7 @@ export type Station = {
   /** RSS feed. The latest real episode is played, not the feed itself. */
   feed?: string;
   /** Archived shows. Empty stream. The server picks a recording. */
-  tape?: "phish" | "dead" | "phc";
+  tape?: TapeAct;
 };
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
@@ -32,10 +34,11 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "sports", label: "Sports" },
   { id: "world", label: "World" },
   { id: "pods", label: "Pods" },
+  { id: "jam", label: "Jam Bands" },
   { id: "archive", label: "Archive" },
 ];
 
-export const PLACES: Record<"world" | "pods", { id: string; label: string }[]> = {
+export const PLACES: Record<"world" | "pods" | "archive", { id: string; label: string }[]> = {
   world: [
     { id: "au", label: "Australia" },
     { id: "fr", label: "France" },
@@ -51,6 +54,12 @@ export const PLACES: Record<"world" | "pods", { id: string; label: string }[]> =
     { id: "la", label: "Los Angeles" },
     { id: "ca", label: "California" },
     { id: "ak", label: "Alaska" },
+  ],
+  archive: [
+    { id: "talk", label: "Talk" },
+    { id: "otr", label: "Old-Time Radio" },
+    { id: "comedy", label: "Comedy" },
+    { id: "space", label: "Space" },
   ],
   pods: [
     { id: "drama", label: "Drama" },
@@ -1357,6 +1366,7 @@ export const STATIONS: Station[] = [
     detail:
       "A Prairie Home Companion. A different Saturday show from 1996 to 2016 each time you tune it.",
     categories: ["archive"],
+    place: "talk",
     tag: "PHC",
     stream: "",
     tape: "phc",
@@ -1371,7 +1381,7 @@ export const STATIONS: Station[] = [
     city: "Archive",
     format: "Old shows",
     detail: "A random archived Phish show. Songs play through in order.",
-    categories: ["archive"],
+    categories: ["jam"],
     tag: "PHISH",
     stream: "",
     tape: "phish",
@@ -1386,10 +1396,156 @@ export const STATIONS: Station[] = [
     city: "Archive",
     format: "Old shows",
     detail: "A random archived Grateful Dead show. Songs play through in order.",
-    categories: ["archive"],
+    categories: ["jam"],
     tag: "DEAD",
     stream: "",
     tape: "dead",
+    web: true,
+  },
+  {
+    id: "kglw",
+    band: "fm",
+    freq: 0,
+    call: "KGLW",
+    name: "King Gizzard",
+    city: "Live Music Archive",
+    format: "Live shows",
+    detail:
+      "A random King Gizzard & the Lizard Wizard show from the Live Music Archive. Fan recordings the band allows. Songs play through in order.",
+    categories: ["jam"],
+    tag: "KGLW",
+    stream: "",
+    tape: "kglw",
+    web: true,
+  },
+  {
+    id: "artbell",
+    band: "fm",
+    freq: 0,
+    call: "C2C",
+    name: "Art Bell",
+    city: "Pahrump",
+    format: "Late night talk",
+    detail:
+      "Coast to Coast AM and Dreamland with Art Bell, 1992 to 2018. Fan uploads on archive.org.",
+    categories: ["archive"],
+    place: "talk",
+    tag: "ART",
+    stream: "",
+    tape: "artbell",
+    web: true,
+  },
+  {
+    id: "shadow",
+    band: "fm",
+    freq: 0,
+    call: "WOR",
+    name: "The Shadow",
+    city: "Old-time radio",
+    format: "Mystery",
+    detail: "The Shadow, 1937 to 1954. Public-domain old-time radio from archive.org.",
+    categories: ["archive"],
+    place: "otr",
+    tag: "SHADOW",
+    stream: "",
+    tape: "shadow",
+    web: true,
+  },
+  {
+    id: "xminus",
+    band: "fm",
+    freq: 0,
+    call: "NBC",
+    name: "X Minus One",
+    city: "Old-time radio",
+    format: "Science fiction",
+    detail: "X Minus One, 1955 to 1958. Public-domain old-time radio from archive.org.",
+    categories: ["archive"],
+    place: "otr",
+    tag: "XMIN1",
+    stream: "",
+    tape: "xminus",
+    web: true,
+  },
+  {
+    id: "dragnet",
+    band: "fm",
+    freq: 0,
+    call: "NBC",
+    name: "Dragnet",
+    city: "Old-time radio",
+    format: "Police drama",
+    detail: "Dragnet with Jack Webb, 1949 to 1957. Public-domain old-time radio from archive.org.",
+    categories: ["archive"],
+    place: "otr",
+    tag: "DRAGNET",
+    stream: "",
+    tape: "dragnet",
+    web: true,
+  },
+  {
+    id: "lightsout",
+    band: "fm",
+    freq: 0,
+    call: "NBC",
+    name: "Lights Out",
+    city: "Old-time radio",
+    format: "Horror",
+    detail: "Lights Out, 1936 to 1947. Public-domain old-time radio from archive.org.",
+    categories: ["archive"],
+    place: "otr",
+    tag: "LIGHTS",
+    stream: "",
+    tape: "lightsout",
+    web: true,
+  },
+  {
+    id: "bobray",
+    band: "fm",
+    freq: 0,
+    call: "WINS",
+    name: "Bob and Ray",
+    city: "New York",
+    format: "Comedy",
+    detail: "Bob Elliott and Ray Goulding, 1948 to the 1970s. Fan uploads on archive.org.",
+    categories: ["archive"],
+    place: "comedy",
+    tag: "B&R",
+    stream: "",
+    tape: "bobray",
+    web: true,
+  },
+  {
+    id: "shepherd",
+    band: "fm",
+    freq: 0,
+    call: "WOR",
+    name: "Jean Shepherd",
+    city: "New York",
+    format: "Storyteller",
+    detail: "Jean Shepherd on WOR, 1950s to 1970s. Fan uploads on archive.org.",
+    categories: ["archive"],
+    place: "comedy",
+    tag: "SHEP",
+    stream: "",
+    tape: "shepherd",
+    web: true,
+  },
+  {
+    id: "apollo",
+    band: "fm",
+    freq: 0,
+    call: "NASA",
+    name: "Apollo",
+    city: "NASA",
+    format: "Mission audio",
+    detail:
+      "NASA mission highlight reels for Apollo 7 through 17. Public domain, from archive.org.",
+    categories: ["archive"],
+    place: "space",
+    tag: "APOLLO",
+    stream: "",
+    tape: "apollo",
     web: true,
   },
   {

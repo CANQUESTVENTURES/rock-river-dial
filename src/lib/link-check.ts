@@ -1,5 +1,7 @@
 import type { Station } from "./stations.ts";
-import { episodeFromFeed } from "./tapes.ts";
+import type { TapeAct } from "./acts.ts";
+import { episodeFromFeed, sampleIndexUrls } from "./tapes.ts";
+import { INDEX_ACTS, RELISTEN_SLUG } from "./acts.ts";
 
 const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
@@ -181,10 +183,7 @@ function firstMp3(show: RelistenShow): string | null {
   return null;
 }
 
-async function probeRelisten(
-  slug: "phish" | "grateful-dead",
-  mode: ProbeMode,
-): Promise<ProbeResult> {
+async function probeRelisten(slug: string, mode: ProbeMode): Promise<ProbeResult> {
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch(`https://api.relisten.net/api/v2/artists/${slug}/shows/random`, {
@@ -205,14 +204,27 @@ async function probeRelisten(
   }
 }
 
+/** Archive.org acts: a few random episodes from the bundled index must answer with audio. */
+async function probeIndex(act: TapeAct, mode: ProbeMode): Promise<ProbeResult> {
+  const urls = sampleIndexUrls(act, 4);
+  if (urls.length === 0) return bad("empty index");
+  for (const url of urls) {
+    const result =
+      mode === "deep" ? await deepAudio(url, 20000, 8000) : await quickAudio(url, 8000);
+    if (result.ok) return result;
+  }
+  return bad("no sampled episode answered");
+}
+
 /** Does this station's stream, feed, or archive answer with audio right now? */
 export async function checkStation(
   station: Station,
   mode: ProbeMode = "quick",
 ): Promise<ProbeResult> {
   if (station.tape === "phc") return probePhc(mode);
-  if (station.tape === "phish") return probeRelisten("phish", mode);
-  if (station.tape === "dead") return probeRelisten("grateful-dead", mode);
+  if (station.tape && RELISTEN_SLUG[station.tape])
+    return probeRelisten(RELISTEN_SLUG[station.tape]!, mode);
+  if (station.tape && INDEX_ACTS.includes(station.tape)) return probeIndex(station.tape, mode);
   if (station.feed) return probeFeed(station, mode);
   if (station.stream)
     return mode === "deep" ? deepAudio(station.stream) : quickAudio(station.stream);

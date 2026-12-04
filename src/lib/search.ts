@@ -1,11 +1,11 @@
 import { CATEGORIES, formatFreq, type Station } from "./stations.ts";
 import type { HeardShow } from "./heard.ts";
+import { ACT_NAME } from "./acts.ts";
 
 export type SearchHit =
   | { kind: "station"; station: Station; rank: number }
   | { kind: "show"; show: HeardShow; rank: number };
 
-const ACT_LABEL = { phc: "prairie home companion", phish: "phish", dead: "grateful dead" } as const;
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label.toLowerCase()]));
 
 const flat = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -64,7 +64,7 @@ export function searchAll(
   }
 
   for (const show of heard) {
-    const text = `${ACT_LABEL[show.act]} ${show.title} ${show.artist} ${show.date}`.toLowerCase();
+    const text = `${ACT_NAME[show.act]} ${show.title} ${show.artist} ${show.date}`.toLowerCase();
     if (tokens.every((token) => has(text, token))) hits.push({ kind: "show", show, rank: 5 });
   }
 

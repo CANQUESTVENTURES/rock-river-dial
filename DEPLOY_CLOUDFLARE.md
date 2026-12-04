@@ -69,6 +69,12 @@ station through the Worker itself (bottom strip, cached 20 minutes in the browse
 cannot reach is hidden for that listener. Six stations use non-standard ports (`:8443`, `:8000`, `:7267`, `:9248`);
 if the edge refuses them they simply disappear from the dial rather than playing silence.
 
+## Archive index
+
+The archive.org acts (Art Bell, The Shadow, X Minus One, Dragnet, Lights Out, Bob and Ray, Jean Shepherd, Apollo) play from
+`src/lib/archive-index.json`, bundled into the Worker. Refresh it with `node scripts/build-archive-index.mjs` (a few minutes; it
+HEAD-checks every file) and commit the result. `NOTES.md` lists the rights status of each source.
+
 ## PWA
 
 The app is installable (manifest, 192/512 and maskable icons, standalone, theme color) and has a service worker that

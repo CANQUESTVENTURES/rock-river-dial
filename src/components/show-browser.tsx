@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
-import type { HeardShow } from "@/lib/heard";
+import { heardKey, type HeardShow } from "@/lib/heard";
+import { pickFor, type ShowPick } from "@/lib/show-pick";
 import { ACT_NAME, type TapeAct } from "@/lib/acts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export type ShowPick = { date?: string; year?: number; month?: number };
-
-type Show = { date: string; label: string };
+type Show = { date: string; label: string; ref?: string };
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error("down");
   return (await res.json()) as T;
 }
+
+const monthOf = (show: Show) => (show.date.length >= 7 ? Number(show.date.slice(5, 7)) : 0);
 
 /** Year / month / show picker for the archived acts, with a memory of what was heard. */
 export function ShowBrowser({
@@ -31,16 +32,23 @@ export function ShowBrowser({
   const [down, setDown] = useState(false);
 
   const mine = heard.filter((item) => item.act === act);
-  const months = [...new Set(shows.map((show) => Number(show.date.slice(5, 7))))].sort(
-    (a, b) => a - b,
-  );
-  const monthShows = month ? shows.filter((show) => Number(show.date.slice(5, 7)) === month) : [];
-  const heardDates = new Set(mine.map((item) => item.date));
-  const heardYears = new Set(mine.map((item) => Number(item.date.slice(0, 4))));
+  const heardKeys = new Set(mine.map(heardKey));
+  const keyOf = (show: Show) => show.ref ?? show.date;
+  const months = [...new Set(shows.map(monthOf).filter((m) => m > 0))].sort((a, b) => a - b);
+  const hasLoose = shows.some((show) => monthOf(show) === 0);
+  const showMonths = months.length > 0;
+  const monthShows = !year
+    ? []
+    : !showMonths
+      ? shows
+      : month === null
+        ? []
+        : shows.filter((show) => monthOf(show) === month);
+  const heardYears = new Set(mine.map((item) => Number(item.date.slice(0, 4))).filter(Boolean));
   const heardMonths = new Set(
     mine
       .filter((item) => !year || Number(item.date.slice(0, 4)) === year)
-      .map((item) => Number(item.date.slice(5, 7))),
+      .map((item) => (item.date.length >= 7 ? Number(item.date.slice(5, 7)) : 0)),
   );
 
   useEffect(() => {
@@ -73,14 +81,14 @@ export function ShowBrowser({
     ? `Shuffle ${MONTHS[month - 1]} ${year}`
     : year
       ? `Shuffle ${year}`
-      : "Shuffle any show";
+      : "Shuffle any episode";
 
   return (
     <div className="show-browser">
       <button
         type="button"
         className="show-shuffle"
-        onClick={() => onPlay(year ? { year, month: month ?? undefined } : undefined)}
+        onClick={() => onPlay(year ? { year, month: month || undefined } : undefined)}
       >
         {shuffleLabel}
       </button>
@@ -103,7 +111,7 @@ export function ShowBrowser({
           </button>
         ))}
       </div>
-      {year && months.length > 0 ? (
+      {year && showMonths ? (
         <div className="place-row" role="group" aria-label="Month">
           {months.map((item) => (
             <button
@@ -118,21 +126,35 @@ export function ShowBrowser({
               {heardMonths.has(item) ? <span className="heard-dot" aria-hidden="true" /> : null}
             </button>
           ))}
+          {hasLoose ? (
+            <button
+              type="button"
+              className="place-chip"
+              aria-pressed={month === 0}
+              onClick={() => setMonth(month === 0 ? null : 0)}
+            >
+              Undated
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {month ? (
-        <div className="show-list" role="group" aria-label="Shows">
+      {monthShows.length > 0 ? (
+        <div className="show-list" role="group" aria-label="Episodes">
           {monthShows.map((show) => (
             <button
-              key={show.date}
+              key={keyOf(show)}
               type="button"
               className="station-pick"
-              data-heard={heardDates.has(show.date) ? "1" : undefined}
-              onClick={() => onPlay({ date: show.date })}
+              data-heard={heardKeys.has(keyOf(show)) ? "1" : undefined}
+              onClick={() => onPlay(show.ref ? { ref: show.ref } : { date: show.date })}
             >
               <span className="truncate text-sm">{show.label}</span>
               <span className="eyebrow shrink-0 text-cyan">
-                {heardDates.has(show.date) ? "Heard" : show.date.slice(8)}
+                {heardKeys.has(keyOf(show))
+                  ? "Heard"
+                  : show.date.length === 10
+                    ? show.date.slice(8)
+                    : ""}
               </span>
             </button>
           ))}
@@ -143,11 +165,11 @@ export function ShowBrowser({
           <p className="eyebrow text-magenta">Heard · tap to replay</p>
           {mine.slice(0, 8).map((item) => (
             <button
-              key={`${item.act}-${item.date}`}
+              key={`${item.act}-${heardKey(item)}`}
               type="button"
               className="station-pick"
               data-heard="1"
-              onClick={() => onPlay({ date: item.date })}
+              onClick={() => onPlay(pickFor(item))}
             >
               <span className="truncate text-sm">{item.title}</span>
               <span className="eyebrow shrink-0 text-magenta">Again</span>
@@ -155,10 +177,10 @@ export function ShowBrowser({
           ))}
         </div>
       ) : (
-        <p className="scan-note">Pick a year, then a month. Shows you play stay under Heard.</p>
+        <p className="scan-note">Pick a year, then a month. Anything you play stays under Heard.</p>
       )}
       {down ? (
-        <p className="scan-note">That list did not answer. Shuffle still tries a show.</p>
+        <p className="scan-note">That list did not answer. Shuffle still tries one.</p>
       ) : null}
     </div>
   );

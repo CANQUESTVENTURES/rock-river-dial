@@ -4,7 +4,7 @@ import { RadioFace } from "@/components/radio-face";
 import { LinkDock } from "@/components/link-screen";
 import { StageVisualizer } from "@/components/visualizer";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import type { ShowPick } from "@/components/show-browser";
+import type { ShowPick } from "@/lib/show-pick";
 import { radio, type AirStatus } from "@/lib/radio-engine";
 import { noteHeard, readHeard, type HeardShow } from "@/lib/heard";
 import { cachedLive, seedLive } from "@/lib/health";
@@ -54,13 +54,16 @@ function Home() {
   const [heard, setHeard] = useState<HeardShow[]>([]);
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
+  const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
   const install = useInstall();
   useViewportHeight();
 
   const dialStation = matchStation(band, freq);
   const webStation = webId ? stationById(webId) : undefined;
   const station = webStation ?? dialStation;
-  const now = useNowPlaying(power && station ? station.id : null);
+  const polled = useNowPlaying(power && station ? station.id : null);
+  // A picked show already knows its own title; the cue lookup only has to cover live stations.
+  const now = station?.tape && cue?.id === station.id ? cue : polled;
 
   useEffect(() => {
     const el = audioRef.current;
@@ -157,7 +160,8 @@ function Home() {
       lockRef.current = next.id;
       radio.unlock();
       const params = new URLSearchParams({ act: next.tape });
-      if (pick?.date) params.set("date", pick.date);
+      if (pick?.ref) params.set("ref", pick.ref);
+      else if (pick?.date) params.set("date", pick.date);
       else if (pick?.year) {
         params.set("year", String(pick.year));
         if (pick.month) params.set("month", String(pick.month));
@@ -170,16 +174,19 @@ function Home() {
             token?: string;
             count?: number;
             date?: string;
+            ref?: string;
             title?: string;
             artist?: string;
           };
           if (!body.token || !body.count) throw new Error("down");
           radio.playTape(body.token, body.count, next.id);
-          if (body.date && body.title) {
+          if (body.title) setCue({ id: next.id, title: body.title, artist: body.artist ?? "" });
+          if (body.title) {
             setHeard(
               noteHeard({
                 act: next.tape!,
-                date: body.date,
+                date: body.date ?? "",
+                ref: body.ref,
                 title: body.title,
                 artist: body.artist ?? "",
               }),

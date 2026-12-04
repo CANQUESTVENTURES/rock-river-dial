@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { airLabel, PLACES, stationsIn, type CategoryId, type Station } from "@/lib/stations";
-import type { HeardShow } from "@/lib/heard";
+import { heardKey, type HeardShow } from "@/lib/heard";
 import { ACT_NAME, type TapeAct } from "@/lib/acts";
-import { ShowBrowser, type ShowPick } from "@/components/show-browser";
+import { ShowBrowser } from "@/components/show-browser";
+import { pickFor, type ShowPick } from "@/lib/show-pick";
 
 type Props = {
   category: CategoryId;
@@ -13,7 +14,7 @@ type Props = {
   onStation: (id: string, pick?: ShowPick) => void;
 };
 
-/** The station list under the category row. Dead stations are filtered out before they get here. */
+/** The station list under the tabs. Dead stations are filtered out before they get here. */
 export function StationSheet({
   category,
   live,
@@ -26,12 +27,12 @@ export function StationSheet({
   const [shelf, setShelf] = useState<TapeAct | null>(initialShelf);
 
   const all = stationsIn(category).filter((item) => live.has(item.id));
-  const grouped = category === "world" || category === "pods";
-  const places = grouped
-    ? PLACES[category].filter((item) => all.some((s) => s.place === item.id))
-    : [];
+  // World and Pods stay empty until a place is picked; Archive shows everything and the chips narrow it.
+  const gated = category === "world" || category === "pods";
+  const chipsFor = gated || category === "archive" ? PLACES[category as keyof typeof PLACES] : [];
+  const places = chipsFor.filter((item) => all.some((s) => s.place === item.id));
   const picks = all
-    .filter((item) => !grouped || item.place === place)
+    .filter((item) => (gated ? item.place === place : !place || item.place === place))
     .slice()
     .sort((a, b) => Number(Boolean(b.tape)) - Number(Boolean(a.tape)));
   const heardHere = heard.filter((item) => picks.some((s) => s.tape === item.act));
@@ -47,7 +48,7 @@ export function StationSheet({
 
   return (
     <div className="station-sheet" role="group" aria-label={`${category} stations`}>
-      {grouped ? (
+      {places.length > 0 ? (
         <div className="place-row">
           {places.map((item) => (
             <button
@@ -55,55 +56,61 @@ export function StationSheet({
               type="button"
               className="place-chip"
               aria-pressed={place === item.id}
-              onClick={() => setPlace(place === item.id ? null : item.id)}
+              onClick={() => {
+                setShelf(null);
+                setPlace(place === item.id ? null : item.id);
+              }}
             >
               {item.label}
             </button>
           ))}
         </div>
       ) : null}
-      {grouped && !place ? <p className="scan-note">Pick a place to see what is on.</p> : null}
+      {gated && !place ? <p className="scan-note">Pick a place to see what is on.</p> : null}
       {heardHere.length > 0 ? (
         <div className="heard-strip">
           <p className="eyebrow text-magenta">Heard</p>
           <div className="year-row">
             {heardHere.slice(0, 12).map((item) => (
               <button
-                key={`${item.act}-${item.date}`}
+                key={`${item.act}-${heardKey(item)}`}
                 type="button"
                 className="place-chip heard-chip"
                 onClick={() => {
                   setShelf(item.act);
-                  onStation(item.act, { date: item.date });
+                  onStation(item.act, pickFor(item));
                 }}
               >
-                {ACT_NAME[item.act]} · {item.date.slice(0, 7)}
+                {ACT_NAME[item.act]} · {item.date.slice(0, 7) || item.title.slice(0, 18)}
               </button>
             ))}
           </div>
         </div>
       ) : null}
       {picks.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="station-pick"
-          aria-current={playingId === item.id ? "true" : undefined}
-          aria-expanded={item.tape ? shelf === item.tape : undefined}
-          onClick={() => choose(item)}
-        >
-          <span className="truncate font-display text-sm tracking-wide">{item.name}</span>
-          <span className="eyebrow shrink-0 text-cyan">{item.tape ? "Shows" : airLabel(item)}</span>
-        </button>
+        <div key={item.id} className="grid gap-[0.35rem]">
+          <button
+            type="button"
+            className="station-pick"
+            aria-current={playingId === item.id ? "true" : undefined}
+            aria-expanded={item.tape ? shelf === item.tape : undefined}
+            onClick={() => choose(item)}
+          >
+            <span className="truncate font-display text-sm tracking-wide">{item.name}</span>
+            <span className="eyebrow shrink-0 text-cyan">
+              {item.tape ? "Shows" : airLabel(item)}
+            </span>
+          </button>
+          {item.tape && shelf === item.tape ? (
+            <ShowBrowser
+              key={shelf}
+              act={shelf}
+              heard={heard}
+              onPlay={(pick) => onStation(item.id, pick)}
+            />
+          ) : null}
+        </div>
       ))}
-      {shelf && picks.some((item) => item.tape === shelf) ? (
-        <ShowBrowser
-          key={shelf}
-          act={shelf}
-          heard={heard}
-          onPlay={(pick) => onStation(shelf, pick)}
-        />
-      ) : null}
     </div>
   );
 }

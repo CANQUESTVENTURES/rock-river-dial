@@ -60,12 +60,45 @@ test("tape tokens only ever resolve to allowlisted hosts", () => {
   assert.equal(trackUrl("not a token!", 0), null);
 });
 
-test("archive picks live only under Archive", async () => {
-  const tapes = STATIONS.filter((s) => s.tape);
-  assert.ok(tapes.length >= 3);
-  for (const s of tapes)
+test("live-show acts are Jam Bands and the other archives are Archive", () => {
+  const jam = ["phish", "dead", "kglw"];
+  for (const id of jam) {
+    assert.deepEqual(
+      STATIONS.find((s) => s.id === id)?.categories,
+      ["jam"],
+      `${id} must be Jam Bands only`,
+    );
+  }
+  const archive = STATIONS.filter((s) => s.tape && !jam.includes(s.id));
+  assert.ok(archive.length >= 9);
+  for (const s of archive) {
     assert.deepEqual(s.categories, ["archive"], `${s.id} must be Archive only`);
-  assert.ok(STATIONS.filter((s) => !s.tape).every((s) => !s.categories.includes("archive")));
+    assert.ok(
+      ["talk", "otr", "comedy", "space"].includes(s.place),
+      `${s.id} needs an Archive sub-chip`,
+    );
+  }
+  assert.ok(
+    STATIONS.filter((s) => !s.tape).every(
+      (s) => !s.categories.some((c) => c === "archive" || c === "jam"),
+    ),
+  );
+});
+
+test("the archive.org index is well formed and only points at allowlisted hosts", async () => {
+  const { INDEX_ACTS } = await import("../src/lib/acts.ts");
+  const { sampleIndexUrls, yearsFor, showsFor } = await import("../src/lib/tapes.ts");
+  for (const act of INDEX_ACTS) {
+    const urls = sampleIndexUrls(act, 500);
+    assert.ok(urls.length >= 10, `${act} has too few episodes`);
+    for (const url of urls)
+      assert.match(url, /^https:\/\/archive\.org\/download\/[^/]+\/[^/]+\.mp3$/i);
+    assert.equal(new Set(urls).size, urls.length, `${act} has duplicate episodes`);
+    const years = await yearsFor(act);
+    assert.ok(years.length > 0, `${act} has no years`);
+    const shows = await showsFor(act, years[0]);
+    assert.ok(shows.length > 0 && shows.every((x) => x.ref && x.label));
+  }
 });
 
 test("search matches name, call letters, frequency, city and heard shows", async () => {
@@ -80,6 +113,10 @@ test("search matches name, call letters, frequency, city and heard shows", async
   assert.equal(names("b103")[0], "wgfb");
   assert.ok(names("1000 am").includes("wmvp"));
   assert.ok(names("phish").includes("phish"));
+  assert.ok(names("gizzard").includes("kglw"));
+  assert.ok(names("jam bands").includes("phish"));
+  assert.ok(names("art bell").includes("artbell"));
+  assert.ok(names("apollo").includes("apollo"));
   assert.deepEqual(names("zzzzqq"), []);
   assert.deepEqual(names("   "), []);
   const heard = [
