@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { APP_NAME } from "@/lib/app-meta";
 import type { Station } from "@/lib/stations";
 import type { Now } from "@/lib/use-now-playing";
 
@@ -12,10 +13,21 @@ type Controls = {
   onSeek: (direction: -1 | 1) => void;
 };
 
-const ARTWORK: MediaImage[] = [
-  { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-  { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-];
+function artworkFor(station: Station | null): MediaImage[] {
+  const generated = station
+    ? `/api/art?id=${encodeURIComponent(station.id)}&call=${encodeURIComponent(station.call)}&name=${encodeURIComponent(station.name)}`
+    : "/icon-512.png";
+  const own =
+    station?.icon && /^https:\/\//.test(station.icon)
+      ? [{ src: station.icon, sizes: "512x512", type: "image/png" } satisfies MediaImage]
+      : [];
+  return [
+    ...own,
+    { src: generated, sizes: "512x512", type: "image/svg+xml" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+  ];
+}
 
 /** Lock-screen and headset controls, plus station info on the lock screen. */
 export function useMediaSession(controls: Controls) {
@@ -60,8 +72,8 @@ export function useMediaSession(controls: Controls) {
     session.metadata = new MediaMetadata({
       title: now?.title || name,
       artist: now?.artist || (station ? `${name} · ${label}` : label),
-      album: now?.title ? `${name} · ${label}` : "Rock River Dial",
-      artwork: ARTWORK,
+      album: now?.title ? `${name} · ${label}` : APP_NAME,
+      artwork: artworkFor(station),
     });
   }, [power, station, label, now]);
 }

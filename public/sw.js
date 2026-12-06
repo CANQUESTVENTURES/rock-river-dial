@@ -1,6 +1,7 @@
-/* Rock River Dial service worker: the app shell only.
- * Streams, archive audio, and every /api/ call always go to the network and are never stored. */
-const VERSION = "rrd-shell-v2";
+/* Midwest Dial service worker: the app shell only.
+ * Streams, archive audio, and every /api/ call always go to the network and are never stored.
+ * Playback keeps using the network when the screen locks; this worker does not pause audio. */
+const VERSION = "midwest-shell-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

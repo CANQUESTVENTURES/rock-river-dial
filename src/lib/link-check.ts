@@ -83,6 +83,10 @@ async function quickAudio(url: string, timeout = 6000): Promise<ProbeResult> {
 }
 
 /** Reads real audio bytes, like the player does, and sniffs the container. */
+export function probeAudioUrl(url: string, timeout = 12000, minBytes = 8000): Promise<ProbeResult> {
+  return deepAudio(url, timeout, minBytes);
+}
+
 async function deepAudio(url: string, timeout = 12000, minBytes = 16000): Promise<ProbeResult> {
   try {
     const res = await fetch(url, {

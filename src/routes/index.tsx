@@ -21,6 +21,16 @@ import {
   stationsOn,
   type Band,
 } from "@/lib/stations";
+import { CITY_KEY, cityById, isCity, type CityId } from "@/lib/cities";
+import {
+  isUserId,
+  readUserStations,
+  toStation,
+  writeUserStations,
+  type UserStation,
+} from "@/lib/user-stations";
+import { CityPicker } from "@/components/city-picker";
+import { MyStations } from "@/components/my-stations";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -54,14 +64,23 @@ function Home() {
   const [heard, setHeard] = useState<HeardShow[]>([]);
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
+  const [city, setCity] = useState<CityId | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
+  const [users, setUsers] = useState<UserStation[]>([]);
+  const cityRef = useRef<CityId>("rock-river");
+  const usersRef = useRef<UserStation[]>([]);
   const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
   const tapeTitles = useRef<string[]>([]);
   const install = useInstall();
   useViewportHeight();
 
-  const dialStation = matchStation(band, freq);
+  const dialStation = city ? matchStation(band, freq, city) : null;
   const webStation = webId ? stationById(webId) : undefined;
-  const station = webStation ?? dialStation;
+  const userHit = webId && isUserId(webId) ? users.find((item) => item.id === webId) : undefined;
+  const station = userHit ? toStation(userHit) : (webStation ?? dialStation);
+  cityRef.current = city ?? "rock-river";
+  usersRef.current = users;
   const polled = useNowPlaying(power && station ? station.id : null);
   // A picked show already knows its own title; the cue lookup only has to cover live stations.
   const now = station?.tape && cue?.id === station.id ? cue : polled;
@@ -100,6 +119,11 @@ function Home() {
     if (typeof prefs.volume === "number") setVolume(Math.min(1, Math.max(0, prefs.volume)));
     if (typeof prefs.hiss === "boolean") setHiss(prefs.hiss);
     setHeard(readHeard());
+    setUsers(readUserStations());
+    const stored = localStorage.getItem(CITY_KEY);
+    const saved = isCity(stored) ? stored : null;
+    setCity(saved);
+    if (!saved) setPicking(true);
     const cached = cachedLive();
     if (cached) {
       liveRef.current = cached;
@@ -131,7 +155,7 @@ function Home() {
       powerRef.current = true;
       setPower(true);
     }
-    const hit = matchStation(nextBand, q);
+    const hit = matchStation(nextBand, q, cityRef.current);
     const liveHit = hit && liveRef.current.has(hit.id) ? hit : null;
     if (liveHit) {
       if (lockRef.current !== liveHit.id || radio.status === "lost" || radio.status === "off") {
@@ -156,7 +180,33 @@ function Home() {
     tune(band, freq, true);
   }, [band, freq]);
 
+  function chooseCity(next: CityId) {
+    cityRef.current = next;
+    setCity(next);
+    setPicking(false);
+    try {
+      localStorage.setItem(CITY_KEY, next);
+    } catch {
+      /* storage blocked */
+    }
+    const anchor = cityById(next).anchor;
+    memory.current.fm = anchor.fm;
+    memory.current.am = anchor.am;
+    tune("fm", anchor.fm, powerRef.current);
+  }
+
   function onStation(id: string, pick?: ShowPick) {
+    if (isUserId(id)) {
+      const item = usersRef.current.find((entry) => entry.id === id);
+      if (!item) return;
+      powerRef.current = true;
+      setPower(true);
+      setWebId(item.id);
+      lockRef.current = item.id;
+      setMineOpen(false);
+      radio.playUser(item.id, item.stream);
+      return;
+    }
     const next = stationById(id);
     if (!next) return;
     if (next.tape) {
@@ -218,7 +268,9 @@ function Home() {
   }
 
   function onSeek(direction: -1 | 1) {
-    const ordered = stationsOn(band).filter((item) => liveRef.current.has(item.id));
+    const ordered = stationsOn(band, cityRef.current).filter((item) =>
+      liveRef.current.has(item.id),
+    );
     if (ordered.length === 0) return;
     const index = station ? ordered.findIndex((item) => item.id === station.id) : -1;
     if (index >= 0) {
@@ -250,42 +302,96 @@ function Home() {
     onPause: () => {
       if (powerRef.current) onPower();
     },
-    onSeek: (direction) => seekRef.current(direction),
+    onSeek: (direction) => {
+      if (radio.nudgeTape(direction)) return;
+      seekRef.current(direction);
+    },
   });
+
+  useEffect(() => {
+    const session = navigator as Navigator & { audioSession?: { type: string } };
+    if (session.audioSession) session.audioSession.type = "playback";
+  }, []);
 
   return (
     <main className="stage">
       <StageVisualizer reduced={reduced} />
       <div className="stage-scroll">
-        <RadioFace
-          power={power}
-          hiss={hiss}
-          volume={volume}
-          band={band}
-          freq={freq}
-          status={status}
-          station={station}
-          live={live}
-          heard={heard}
-          now={now}
-          onInstall={install}
-          onPower={onPower}
-          onHiss={() => setHiss((value) => !value)}
-          onVolume={setVolume}
-          onBand={(next) => {
-            memory.current[band] = freq;
-            tune(next, memory.current[next], false);
-          }}
-          onFreq={(next, dragging) => {
-            tune(band, next, false);
-            if (!dragging && powerRef.current && !matchStation(band, next)) radio.seek(band);
-          }}
-          onSeek={onSeek}
-          onStation={onStation}
-        />
+        {ready ? (
+          <RadioFace
+            power={power}
+            hiss={hiss}
+            volume={volume}
+            band={band}
+            freq={freq}
+            status={status}
+            station={station}
+            live={live}
+            heard={heard}
+            now={now}
+            onInstall={install}
+            onPower={onPower}
+            onHiss={() => setHiss((value) => !value)}
+            onVolume={setVolume}
+            onBand={(next) => {
+              memory.current[band] = freq;
+              tune(next, memory.current[next], false);
+            }}
+            onFreq={(next, dragging) => {
+              tune(band, next, false);
+              if (!dragging && powerRef.current && !matchStation(band, next, cityRef.current))
+                radio.seek(band);
+            }}
+            onSeek={onSeek}
+            onStation={onStation}
+            city={city ?? "rock-river"}
+            onCity={() => setPicking(true)}
+            onMine={() => setMineOpen((open) => !open)}
+            showSponsor={!picking && !mineOpen}
+            extras={users.map(toStation)}
+          />
+        ) : (
+          <div className="safe-top" />
+        )}
+        {mineOpen && city ? (
+          <div className="mx-auto w-full max-w-xl px-3">
+            <MyStations
+              city={city}
+              stations={users}
+              playingId={power ? (station?.id ?? null) : null}
+              onClose={() => setMineOpen(false)}
+              onPlay={(item) => onStation(item.id)}
+              onSave={(item) => {
+                const next = [item, ...users.filter((entry) => entry.id !== item.id)].slice(0, 40);
+                setUsers(next);
+                writeUserStations(next);
+              }}
+              onDelete={(id) => {
+                const next = users.filter((entry) => entry.id !== id);
+                setUsers(next);
+                writeUserStations(next);
+                if (webId === id) {
+                  setWebId(null);
+                  radio.stop();
+                  setPower(false);
+                  powerRef.current = false;
+                }
+              }}
+            />
+          </div>
+        ) : null}
       </div>
+      {ready && picking ? (
+        <CityPicker
+          current={city}
+          onChoose={chooseCity}
+          onClose={city ? () => setPicking(false) : undefined}
+        />
+      ) : null}
       {linking ? (
         <LinkDock
+          sound={!picking}
+          mark={!picking}
           onReady={(up) => {
             liveRef.current = up;
             setLive(up);

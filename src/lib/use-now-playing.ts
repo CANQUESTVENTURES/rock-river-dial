@@ -7,7 +7,7 @@ export function useNowPlaying(stationId: string | null): Now | null {
   const [now, setNow] = useState<Now | null>(null);
   useEffect(() => {
     setNow(null);
-    if (!stationId) return;
+    if (!stationId || stationId.startsWith("user-")) return;
     const ctrl = new AbortController();
     const pull = async () => {
       try {

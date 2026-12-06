@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { STREAM_BY_ID, stationById } from "@/lib/stations";
 import { episodeFor, trackUrl } from "@/lib/tapes";
+import { decodeUserStream } from "@/lib/user-stations";
 
 function mimeFor(url: string, header: string | null): string | null {
   const raw = header?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -68,6 +69,13 @@ export const Route = createFileRoute("/api/air")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
+        const user = url.searchParams.get("user");
+        if (user) {
+          const upstream = decodeUserStream(user);
+          if (!upstream) return new Response("Unknown station", { status: 404 });
+          return proxy(upstream, request, false);
+        }
+
         const tape = url.searchParams.get("tape");
         if (tape) {
           const index = Number(url.searchParams.get("n") ?? "0");

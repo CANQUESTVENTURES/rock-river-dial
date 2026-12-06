@@ -1,4 +1,6 @@
-# Deploying Rock River Dial to Cloudflare Workers (test build)
+# Deploying Midwest Dial to Cloudflare Workers (test build)
+
+The product name is Midwest Dial. The Worker name stays `rock-river-dial`.
 
 Worker name: `rock-river-dial`. Static assets are served by Workers Assets, and the
 SSR + `/api/*` routes run in the Worker. The test address is
@@ -30,6 +32,7 @@ add the printed `d1_databases` block (binding `DB`, `migrations_dir: "migrations
 ```bash
 npm install
 npm run build                 # vite build + scripts/verify-dist.mjs (fails if Grok injection is present)
+npm run build:store           # same build with uncleared acts excluded, for a store listing
 npx wrangler login            # or: export CLOUDFLARE_API_TOKEN=... (value from your own dashboard)
 npx wrangler deploy
 ```

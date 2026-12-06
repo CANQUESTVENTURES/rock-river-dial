@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { checkAll, probedCount } from "@/lib/health";
+import { TitleMark } from "@/components/sponsor-slots";
+import { IntroSound } from "@/components/intro-sound";
 
 /**
  * A strip along the bottom that checks every station in the background and then
  * hands back the ones that answered. The radio never waits on it.
  */
-export function LinkDock({ onReady }: { onReady: (live: ReadonlySet<string>) => void }) {
+export function LinkDock({
+  onReady,
+  sound = false,
+  mark = true,
+}: {
+  onReady: (live: ReadonlySet<string>) => void;
+  sound?: boolean;
+  mark?: boolean;
+}) {
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
   const [attempt, setAttempt] = useState(0);
@@ -29,6 +39,7 @@ export function LinkDock({ onReady }: { onReady: (live: ReadonlySet<string>) => 
   return (
     <div className="link-dock" role="status">
       <div className="mx-auto flex w-full max-w-xl items-center gap-3">
+        {sound ? <IntroSound /> : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="eyebrow text-cyan">{failed ? "No carrier" : "Linking the dial"}</p>
@@ -46,6 +57,7 @@ export function LinkDock({ onReady }: { onReady: (live: ReadonlySet<string>) => 
           <p className="mt-1 truncate font-display text-xs tracking-wide text-chrome">
             {failed ? "Nothing answered. Check the connection." : progress.call}
           </p>
+          {mark ? <TitleMark onLoad /> : null}
         </div>
         {failed ? (
           <button type="button" className="retry" onClick={() => setAttempt((value) => value + 1)}>

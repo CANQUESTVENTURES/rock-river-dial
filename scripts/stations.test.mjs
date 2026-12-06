@@ -24,15 +24,18 @@ test("every station has a source and a known category", () => {
   }
 });
 
-test("dial stations sit inside their band and lock where they say", () => {
-  for (const s of STATIONS.filter((x) => !x.web)) {
-    const { min, max } = bandLimits(s.band);
-    assert.ok(s.freq >= min && s.freq <= max, `${s.id} is off the ${s.band} dial`);
-    assert.equal(
-      matchStation(s.band, s.freq)?.id,
-      s.id,
-      `${s.id} does not lock at its own frequency`,
-    );
+test("dial stations sit inside their band and lock where they say", async () => {
+  const { CITIES } = await import("../src/lib/cities.ts");
+  for (const city of CITIES) {
+    for (const s of STATIONS.filter((x) => !x.web && x.market === city.id)) {
+      const { min, max } = bandLimits(s.band);
+      assert.ok(s.freq >= min && s.freq <= max, `${s.id} is off the ${s.band} dial`);
+      assert.equal(
+        matchStation(s.band, s.freq, city.id)?.id,
+        s.id,
+        `${s.id} does not lock at its own frequency in ${city.id}`,
+      );
+    }
   }
 });
 
@@ -236,7 +239,7 @@ test("genre results list local first, then other stations, then Jam and Archive 
   const { genreResults, suggestGenres } = await import("../src/lib/genres.ts");
   const ids = (groups, key) => groups.find((g) => g.key === key)?.stations.map((s) => s.id) ?? [];
 
-  const country = genreResults("country", STATIONS);
+  const country = genreResults("country", STATIONS, "rock-river");
   assert.deepEqual(
     country.map((g) => g.key),
     ["local"],
@@ -244,11 +247,11 @@ test("genre results list local first, then other stations, then Jam and Archive 
   for (const id of ["wrtb", "wxxq", "wjvl", "wfps"])
     assert.ok(ids(country, "local").includes(id), `${id} is local country`);
 
-  const pop = genreResults("pop", STATIONS);
+  const pop = genreResults("pop", STATIONS, "rock-river");
   assert.deepEqual(pop.map((g) => g.key).slice(0, 2), ["local", "more"]);
   assert.ok(ids(pop, "local").includes("wgfb") && ids(pop, "local").includes("wzok"));
   assert.ok(ids(pop, "local").every((id) => STATIONS.find((s) => s.id === id).local));
-  assert.ok(ids(pop, "more").includes("wmgn"));
+  assert.ok(ids(genreResults("pop", STATIONS, "madison"), "local").includes("wmgn"));
   // Dial stations that reach the stateline come before internet streams.
   const more = pop.find((g) => g.key === "more").stations;
   const firstWeb = more.findIndex((s) => s.web);
@@ -256,26 +259,28 @@ test("genre results list local first, then other stations, then Jam and Archive 
     more.slice(0, firstWeb).every((s) => !s.web) && more.slice(firstWeb).every((s) => s.web),
   );
 
-  const rock = genreResults("rock", STATIONS);
+  const rock = genreResults("rock", STATIONS, "rock-river");
   assert.deepEqual(
     rock.map((g) => g.key),
     ["local", "more", "acts"],
   );
   assert.ok(ids(rock, "local").includes("wxrx") && ids(rock, "local").includes("wkgl"));
-  assert.ok(ids(rock, "more").includes("wjjo") && ids(rock, "acts").includes("phish"));
+  assert.ok(ids(genreResults("rock", STATIONS, "madison"), "local").includes("wjjo"));
+  assert.ok(ids(rock, "acts").includes("phish"));
 
-  const otr = genreResults("old-time radio", STATIONS);
+  const otr = genreResults("old-time radio", STATIONS, "rock-river");
   assert.equal(otr.at(-1).key, "acts");
   assert.ok(ids(otr, "acts").includes("shadow") && ids(otr, "more").includes("cbs-mystery"));
   assert.deepEqual(
-    genreResults("jam", STATIONS).map((g) => g.key),
+    genreResults("jam", STATIONS, "rock-river").map((g) => g.key),
     ["acts"],
   );
 
-  const faith = genreResults("religious", STATIONS);
+  const faith = genreResults("religious", STATIONS, "rock-river");
   assert.ok(ids(faith, "local").includes("wqfl") && ids(faith, "local").includes("wilv"));
-  assert.ok(ids(faith, "more").includes("wmbi") && ids(faith, "acts").includes("kjv"));
-  assert.ok(ids(genreResults("gospel", STATIONS), "more").includes("cbn-gospel"));
+  assert.ok(ids(genreResults("religious", STATIONS, "chicago"), "local").includes("wmbi"));
+  assert.ok(ids(faith, "acts").includes("kjv"));
+  assert.ok(ids(genreResults("gospel", STATIONS, "rock-river"), "more").includes("cbn-gospel"));
   assert.ok(!ids(faith, "local").includes("wnij"), "WNIJ is public radio, not religious");
 
   assert.deepEqual(suggestGenres("", STATIONS).slice(0, 3), ["rock", "classic rock", "country"]);
@@ -290,4 +295,37 @@ test("genre results list local first, then other stations, then Jam and Archive 
   const { searchAll } = await import("../src/lib/search.ts");
   assert.equal(searchAll("b103", STATIONS, [])[0].station.id, "wgfb");
   assert.equal(searchAll("wjjo", STATIONS, [])[0].station.id, "wjjo");
+});
+
+test("each city has its own news, music, and sports, and skipped calls stay out", async () => {
+  const { CITIES } = await import("../src/lib/cities.ts");
+  const { stationsIn, stationsOn } = await import("../src/lib/stations.ts");
+  const ids = new Set(STATIONS.map((s) => s.id));
+  for (const dropped of ["wxlp", "kbqb", "kbob"]) {
+    assert.equal(ids.has(dropped), false, `${dropped} was not verified`);
+  }
+  for (const city of CITIES) {
+    for (const tab of ["news", "music", "sports"]) {
+      assert.ok(
+        stationsIn(tab, city.id).some((s) => s.market === city.id),
+        `${city.id} needs a local ${tab} station`,
+      );
+    }
+    const dial = stationsOn("fm", city.id).map((s) => s.id);
+    assert.ok(dial.length > 0, `${city.id} FM dial is empty`);
+    if (city.id !== "chicago") assert.equal(dial.includes("wgn"), false);
+  }
+  assert.equal(STATIONS.find((s) => s.id === "wgn")?.market, "chicago");
+  assert.equal(
+    stationsOn("am", "chicago").some((s) => s.id === "wgn"),
+    true,
+  );
+  const { SPONSORS } = await import("../src/lib/sponsors.ts");
+  for (const [city, parts] of Object.entries(SPONSORS.featured)) {
+    for (const id of Object.values(parts)) {
+      const station = STATIONS.find((s) => s.id === id);
+      assert.ok(station, `${id} featured in ${city} is missing`);
+      assert.equal(station.market, city, `${id} is not in ${city}`);
+    }
+  }
 });

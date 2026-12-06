@@ -1,4 +1,5 @@
 import { stationById, type Band } from "@/lib/stations";
+import { encodeUserStream } from "@/lib/user-stations";
 
 const HOLD = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
@@ -23,6 +24,7 @@ export class RadioEngine {
   private retries = 0;
   private retryTimer = 0;
   private stationId: string | null = null;
+  private userUrl: string | null = null;
   private volume = 0.85;
   private hissReduction = false;
   private staticTarget = 0;
@@ -225,6 +227,29 @@ export class RadioEngine {
     this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
   }
 
+  /** A station the listener added. The URL is a checked audio address, proxied same-origin. */
+  playUser(id: string, streamUrl: string) {
+    if (!this.audio) return;
+    this.tape = null;
+    window.clearTimeout(this.retryTimer);
+    this.ensureGraph();
+    void this.ctx?.resume();
+    this.stationId = id;
+    this.retries = 0;
+    this.playGen = ++this.generation;
+    this.tuneFilter("fm");
+    this.setStatic(0.15);
+    this.setStatus("tuning");
+    this.audio.loop = false;
+    this.userUrl = streamUrl;
+    const token = encodeUserStream(streamUrl);
+    this.audio.src = `/api/air?user=${encodeURIComponent(token)}&t=${Date.now()}`;
+    void this.audio.play().catch(() => {
+      if (this.playGen !== this.generation) return;
+      this.retry(id);
+    });
+  }
+
   /** User gesture. Starts a station and the audio graph. */
   play(id: string) {
     if (!this.audio) return;
@@ -233,6 +258,7 @@ export class RadioEngine {
     this.ensureGraph();
     void this.ctx?.resume();
     this.stationId = id;
+    this.userUrl = null;
     this.retries = 0;
     this.playGen = ++this.generation;
     const station = stationById(id);
@@ -251,6 +277,7 @@ export class RadioEngine {
   seek(band: Band) {
     if (!this.audio) return;
     this.tape = null;
+    this.userUrl = null;
     this.ensureGraph();
     void this.ctx?.resume();
     window.clearTimeout(this.retryTimer);
@@ -267,6 +294,7 @@ export class RadioEngine {
     window.clearTimeout(this.retryTimer);
     this.playGen = ++this.generation;
     this.stationId = null;
+    this.userUrl = null;
     this.tape = null;
     this.retries = 0;
     if (this.audio) {
@@ -304,6 +332,7 @@ export class RadioEngine {
     this.ensureGraph();
     void this.ctx?.resume();
     this.tape = { token, index: 0, count };
+    this.userUrl = null;
     this.stationId = stationId;
     this.retries = 0;
     this.playGen = ++this.generation;
@@ -324,6 +353,21 @@ export class RadioEngine {
     this.tape = null;
     this.setStatic(0.2);
     this.setStatus("lost");
+  }
+
+  /** Next or previous section of a show. Returns false when this is a live station. */
+  nudgeTape(direction: -1 | 1): boolean {
+    if (!this.tape || !this.audio) return false;
+    const next = this.tape.index + direction;
+    if (next < 0 || next >= this.tape.count) return false;
+    this.tape.index = next;
+    this.retries = 0;
+    this.playGen = ++this.generation;
+    this.setStatus("tuning");
+    this.audio.src = this.tapeSrc();
+    void this.audio.play().catch(() => {});
+    this.onTrack?.(next);
+    return true;
   }
 
   private tapeSrc() {
@@ -347,7 +391,9 @@ export class RadioEngine {
       this.setStatus("tuning");
       this.audio.src = this.tape
         ? this.tapeSrc()
-        : `/api/air?id=${encodeURIComponent(id)}&t=${Date.now()}`;
+        : this.userUrl
+          ? `/api/air?user=${encodeURIComponent(encodeUserStream(this.userUrl))}&t=${Date.now()}`
+          : `/api/air?id=${encodeURIComponent(id)}&t=${Date.now()}`;
       void this.audio.play().catch(() => {
         if (gen !== this.generation) return;
         this.retry(id);

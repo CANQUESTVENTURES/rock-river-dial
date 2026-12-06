@@ -10,7 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiAirRouteImport } from './routes/api/air'
+import { Route as ApiArtRouteImport } from './routes/api/art'
+import { Route as ApiCheckStreamRouteImport } from './routes/api/check-stream'
 import { Route as ApiLinksRouteImport } from './routes/api/links'
 import { Route as ApiNowRouteImport } from './routes/api/now'
 import { Route as ApiPickRouteImport } from './routes/api/pick'
@@ -21,9 +26,34 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAirRoute = ApiAirRouteImport.update({
   id: '/api/air',
   path: '/api/air',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiArtRoute = ApiArtRouteImport.update({
+  id: '/api/art',
+  path: '/api/art',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCheckStreamRoute = ApiCheckStreamRouteImport.update({
+  id: '/api/check-stream',
+  path: '/api/check-stream',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLinksRoute = ApiLinksRouteImport.update({
@@ -49,7 +79,12 @@ const ApiShowsRoute = ApiShowsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
+  '/api/art': typeof ApiArtRoute
+  '/api/check-stream': typeof ApiCheckStreamRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -57,7 +92,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
+  '/api/art': typeof ApiArtRoute
+  '/api/check-stream': typeof ApiCheckStreamRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -66,7 +106,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
+  '/api/art': typeof ApiArtRoute
+  '/api/check-stream': typeof ApiCheckStreamRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -75,13 +120,39 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/api/air' | '/api/links' | '/api/now' | '/api/pick' | '/api/shows'
+    | '/'
+    | '/about'
+    | '/privacy'
+    | '/terms'
+    | '/api/air'
+    | '/api/art'
+    | '/api/check-stream'
+    | '/api/links'
+    | '/api/now'
+    | '/api/pick'
+    | '/api/shows'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/air' | '/api/links' | '/api/now' | '/api/pick' | '/api/shows'
+  to:
+    | '/'
+    | '/about'
+    | '/privacy'
+    | '/terms'
+    | '/api/air'
+    | '/api/art'
+    | '/api/check-stream'
+    | '/api/links'
+    | '/api/now'
+    | '/api/pick'
+    | '/api/shows'
   id:
     | '__root__'
     | '/'
+    | '/about'
+    | '/privacy'
+    | '/terms'
     | '/api/air'
+    | '/api/art'
+    | '/api/check-stream'
     | '/api/links'
     | '/api/now'
     | '/api/pick'
@@ -90,7 +161,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   ApiAirRoute: typeof ApiAirRoute
+  ApiArtRoute: typeof ApiArtRoute
+  ApiCheckStreamRoute: typeof ApiCheckStreamRoute
   ApiLinksRoute: typeof ApiLinksRoute
   ApiNowRoute: typeof ApiNowRoute
   ApiPickRoute: typeof ApiPickRoute
@@ -106,11 +182,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/air': {
       id: '/api/air'
       path: '/api/air'
       fullPath: '/api/air'
       preLoaderRoute: typeof ApiAirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/art': {
+      id: '/api/art'
+      path: '/api/art'
+      fullPath: '/api/art'
+      preLoaderRoute: typeof ApiArtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/check-stream': {
+      id: '/api/check-stream'
+      path: '/api/check-stream'
+      fullPath: '/api/check-stream'
+      preLoaderRoute: typeof ApiCheckStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/links': {
@@ -146,7 +257,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   ApiAirRoute: ApiAirRoute,
+  ApiArtRoute: ApiArtRoute,
+  ApiCheckStreamRoute: ApiCheckStreamRoute,
   ApiLinksRoute: ApiLinksRoute,
   ApiNowRoute: ApiNowRoute,
   ApiPickRoute: ApiPickRoute,

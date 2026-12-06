@@ -1,8 +1,26 @@
-# Rock River Dial
+# Midwest Dial
 
 See `CONVERSATION.md` for the original build thread. This file is how the radio works today.
 
-A phone-first retro radio for the Rock River stateline: Beloit, Rock County, Rockford, plus the Chicago, Milwaukee, and Madison signals that reach that dial. Everything else is an internet station, labeled as such. It runs on Cloudflare Workers (static assets + SSR + a streaming proxy) and installs as a PWA.
+A phone-first retro radio. The app name is Midwest Dial. Rock River (Rockford, Beloit, Janesville) is one city inside it, with the Quad Cities, Des Moines, Madison, Minneapolis–St. Paul, and Chicago. Jam, Archive, Scripture, World, Pods, and internet stations stay shared. Each city's own stations follow the city chosen on the start screen (remembered in `localStorage` as `midwest-dial-city`) and can be changed from the header. It runs on Cloudflare Workers (static assets + SSR + a streaming proxy) and installs as a PWA.
+
+City anchors the dial retunes to: Rock River 97.5, Quad Cities 90.3, Des Moines 93.3, Madison 89.9, Twin Cities 91.1, Chicago 91.5. A station's `market` is its city; stations with no market are shared. `local: true` is still set on the Rock River list.
+
+## My Stations
+
+The Mine button saves stations in this browser only (`midwest-dial-mine`): a name, a stream URL or an archive.org item or collection link, an optional genre, and an optional emoji or https icon. Saving asks `/api/check-stream` to confirm the address returns audio. The listener is responsible for having the rights to anything they add. These stations are marked "user added", included in search, and are not a built-in list.
+
+## Load screen and house cards
+
+`/audio/intro-sting.mp3` is the optional sting (`INTRO_SRC` in `src/lib/app-meta.ts`). It plays only on the load screen, and only after a tap, because browsers block sound before a gesture. If the file is missing, the radio stays quiet. The owner supplies the file; it is not in the repo.
+
+`src/lib/sponsors.ts` holds house placeholders (no ad network, no real sponsors). Set `SPONSORS.enabled` to false and every slot goes away. The title line can sit with one other slot. Slots never cover the player and never interrupt audio. The title line is on the load screen and in the header. A featured-station card uses the local daypart (6–10a, 10a–3p, 3–7p, 7p–12a) at the top of the dial. "Tonight in [city]" is on the city picker. Each open tab has one small sponsor line, and that line replaces the daypart card.
+
+## Icons and store kit
+
+The mark is `public/favicon.svg`. `node scripts/make-icons.mjs` writes the PNG sizes, maskable icons, and splash images. Store listing copy and screenshot sizes are in `store-kit/listing.md`. `npm run build:store` builds with uncleared acts left out (`VITE_INCLUDE_UNCLEARED=false` and `INCLUDE_UNCLEARED=false`). The ordinary `npm run build` keeps them for the test build.
+
+Skipped because no working public stream could be tied to the station: WXLP 96.9 The Eagle (Quad Cities; candidate mounts 404), KBQB (iHeart lists that call in Chico, California, not the Quad Cities), KBOB (iHeart lists that call in Hutchinson, Kansas). KFMG's MP3 mount returned HTML; the Ogg mount is the one in the app. WGSL has no separate public stream, and the EWTN classics URL did not return audio.
 
 ## Run it
 

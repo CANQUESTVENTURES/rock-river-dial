@@ -709,6 +709,10 @@
   pointer-events: none;
 }
 
+.link-dock > div {
+  pointer-events: auto;
+}
+
 .boot-bar {
   height: 0.35rem;
   overflow: hidden;
@@ -760,4 +764,179 @@
   .stage-scroll {
     scroll-behavior: auto;
   }
+}
+
+.mast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.header-link,
+.city-chip,
+.intro-sound {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-chrome) 28%, transparent);
+  color: var(--color-chrome);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.city-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 1rem 0.75rem calc(5.5rem + env(safe-area-inset-bottom));
+  background: rgb(4 6 14 / 0.97);
+  overflow: auto;
+}
+
+.city-picker-card,
+.legal {
+  width: min(36rem, 100%);
+  margin-inline: auto;
+  padding: 1rem;
+  border-radius: 1.2rem;
+  border: 1px solid color-mix(in oklab, var(--color-cyan) 35%, transparent);
+  background: rgb(8 12 24 / 0.94);
+}
+
+.city-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.city-choice {
+  min-height: 3.4rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in oklab, var(--color-chrome) 24%, transparent);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-chrome);
+  text-align: left;
+}
+
+.city-choice[aria-pressed="true"] {
+  border-color: var(--color-cyan);
+  color: var(--color-magenta-hot);
+}
+
+.city-dismiss {
+  min-height: 2.75rem;
+  margin-top: 0.7rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  color: var(--color-chrome);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.sponsor-mark,
+.sponsor-load,
+.sponsor-tab {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+}
+
+.sponsor-card {
+  display: block;
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 1px dashed color-mix(in oklab, var(--color-magenta) 55%, transparent);
+  background: rgb(255 61 190 / 0.06);
+  color: inherit;
+  text-align: left;
+}
+
+.mine-sheet {
+  margin-top: 0.6rem;
+  padding: 0.7rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--color-cyan) 40%, transparent);
+  background: rgb(7 11 22 / 0.92);
+}
+
+.mine-form {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.mine-form label {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--color-steel);
+  font-size: 0.75rem;
+}
+
+.mine-form input,
+.mine-form select {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.7rem;
+  border: 1px solid color-mix(in oklab, var(--color-chrome) 24%, transparent);
+  background: rgb(0 0 0 / 0.35);
+  color: var(--color-chrome);
+  font-size: 1rem;
+}
+
+.mine-error {
+  color: var(--color-magenta-hot);
+  font-size: 0.85rem;
+}
+
+.mine-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.mine-actions button {
+  min-height: 2.4rem;
+  padding-inline: 0.7rem;
+  border-radius: 999px;
+  color: var(--color-chrome);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.legal {
+  margin: 1.5rem auto 3rem;
+  color: var(--color-chrome);
+}
+
+.legal h1,
+.legal h2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.legal p {
+  margin-top: 0.7rem;
+  color: var(--color-steel);
+  line-height: 1.45;
+}
+
+.legal a {
+  color: var(--color-cyan);
 }

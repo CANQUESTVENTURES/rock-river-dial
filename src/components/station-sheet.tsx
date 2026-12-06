@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { airLabel, PLACES, stationsIn, type CategoryId, type Station } from "@/lib/stations";
+import type { CityId } from "@/lib/cities";
 import { heardKey, type HeardShow } from "@/lib/heard";
 import { ACT_NAME, SCRIPTURE_ACTS, type TapeAct } from "@/lib/acts";
 import { ScriptureBrowser } from "@/components/scripture-browser";
@@ -8,6 +9,7 @@ import { pickFor, type ShowPick } from "@/lib/show-pick";
 
 type Props = {
   category: CategoryId;
+  city: CityId;
   live: ReadonlySet<string>;
   playingId: string | null;
   heard: HeardShow[];
@@ -18,6 +20,7 @@ type Props = {
 /** The station list under the tabs. Dead stations are filtered out before they get here. */
 export function StationSheet({
   category,
+  city,
   live,
   playingId,
   heard,
@@ -30,7 +33,7 @@ export function StationSheet({
   );
   const [shelf, setShelf] = useState<TapeAct | null>(initialShelf);
 
-  const all = stationsIn(category).filter((item) => live.has(item.id));
+  const all = stationsIn(category, city).filter((item) => live.has(item.id));
   // World and Pods stay empty until a place is picked; Archive shows everything and the chips narrow it.
   const gated = category === "world" || category === "pods";
   const chipsFor =
@@ -41,7 +44,11 @@ export function StationSheet({
   const picks = all
     .filter((item) => (gated ? item.place === place : !place || item.place === place))
     .slice()
-    .sort((a, b) => Number(Boolean(b.tape)) - Number(Boolean(a.tape)));
+    .sort((a, b) => {
+      const local = Number(b.market === city) - Number(a.market === city);
+      if (local) return local;
+      return Number(Boolean(b.tape)) - Number(Boolean(a.tape));
+    });
   const heardHere = heard.filter((item) => picks.some((s) => s.tape === item.act));
 
   function choose(item: Station) {

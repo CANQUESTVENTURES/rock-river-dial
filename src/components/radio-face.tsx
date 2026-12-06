@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, ChevronLeft, ChevronRight, Download, Power, Volume2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import {
   CATEGORIES,
   formatFreq,
-  STATIONS,
+  stationsFor,
   stationsIn,
   stationsOn,
   type Band,
   type CategoryId,
   type Station,
 } from "@/lib/stations";
+import { cityById, type CityId } from "@/lib/cities";
+import { APP_NAME } from "@/lib/app-meta";
+import { DaypartCard, TabSponsor, TitleMark } from "@/components/sponsor-slots";
 import type { TapeAct } from "@/lib/acts";
 import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
@@ -50,6 +54,11 @@ type Props = {
   onFreq: (freq: number, dragging: boolean) => void;
   onSeek: (direction: -1 | 1) => void;
   onStation: (id: string, pick?: ShowPick) => void;
+  city: CityId;
+  onCity: () => void;
+  onMine: () => void;
+  showSponsor: boolean;
+  extras: Station[];
 };
 
 export function RadioFace({
@@ -71,6 +80,11 @@ export function RadioFace({
   onFreq,
   onSeek,
   onStation,
+  city,
+  onCity,
+  onMine,
+  showSponsor,
+  extras,
 }: Props) {
   const cabinetRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -161,31 +175,51 @@ export function RadioFace({
     else if (top) pickHit(top);
   }
 
-  const onDial = stationsOn(band).filter((item) => live.has(item.id));
+  const onDial = stationsOn(band, city).filter((item) => live.has(item.id));
   const categories = CATEGORIES.filter((category) =>
-    stationsIn(category.id).some((item) => live.has(item.id)),
+    stationsIn(category.id, city).some((item) => live.has(item.id)),
   );
-  const searchable = useMemo(() => STATIONS.filter((item) => live.has(item.id)), [live]);
+  const searchable = useMemo(
+    () => [
+      ...stationsFor(city).filter((item) => live.has(item.id)),
+      ...extras.filter((item) => item.market === city),
+    ],
+    [live, city, extras],
+  );
   const hits = useMemo(() => searchAll(query, searchable, heard), [query, searchable, heard]);
   const suggestions = useMemo(() => suggestGenres(query, searchable), [query, searchable]);
-  const groups = useMemo(() => (genre ? genreResults(genre, searchable) : []), [genre, searchable]);
+  const groups = useMemo(
+    () => (genre ? genreResults(genre, searchable, city) : []),
+    [genre, searchable, city],
+  );
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
-  const name = station ? station.name : power ? "Open channel" : "Rock River Dial";
+  const here = cityById(city);
+  const name = station ? station.name : power ? "Open channel" : APP_NAME;
   const meta = station
-    ? `${station.call} · ${station.city} · ${station.format}`
+    ? `${station.call} · ${station.city} · ${station.format}${station.userAdded ? " · user added" : ""}`
     : power
       ? "Noise until the seek locks a station"
-      : "Beloit, Rockford, Chicago, Milwaukee, Madison";
+      : here.places;
 
   return (
     <section className="safe-top px-3 pt-3 pb-8">
       <div ref={cabinetRef} className="cabinet mx-auto w-full max-w-xl px-3 py-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="mast">
           <div>
-            <h1 className="wordmark text-xl text-chrome">Rock River</h1>
-            <p className="eyebrow mt-1 text-cyan">Millennium · Beloit</p>
+            <h1 className="wordmark text-xl text-chrome">Midwest</h1>
+            <p className="eyebrow mt-1 text-cyan">{here.name}</p>
+            <TitleMark />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="header-actions shrink-0">
+            <button type="button" className="city-chip" onClick={onCity}>
+              {here.short}
+            </button>
+            <button type="button" className="city-chip" onClick={onMine}>
+              Mine
+            </button>
+            <Link to="/about" className="header-link">
+              About
+            </Link>
             {onInstall ? (
               <button type="button" className="power" aria-label="Install app" onClick={onInstall}>
                 <Download size={16} strokeWidth={2.25} />
@@ -212,6 +246,10 @@ export function RadioFace({
           </div>
         </div>
 
+        {showSponsor && !searching && !open ? (
+          <DaypartCard city={city} onTune={(id) => onStation(id)} />
+        ) : null}
+
         <Dial
           band={band}
           freq={freq}
@@ -236,7 +274,7 @@ export function RadioFace({
             <p className="mt-1 truncate text-sm text-steel">{meta}</p>
             <p className="detail-line mt-1 line-clamp-2 text-xs leading-snug text-cyan-deep">
               {station?.detail ??
-                "College, NPR, Rockford, and the Chicago signals that reach Beloit."}
+                `Local stations for ${here.name}. Jam, archive, scripture, and internet stations are shared.`}
             </p>
           </div>
         </div>
@@ -352,15 +390,19 @@ export function RadioFace({
             onPickStation={pickStationItem}
           />
         ) : open ? (
-          <StationSheet
-            key={open}
-            category={open}
-            live={live}
-            playingId={power ? (station?.id ?? null) : null}
-            heard={heard}
-            initialShelf={shelf}
-            onStation={onStation}
-          />
+          <>
+            {showSponsor ? <TabSponsor category={open} /> : null}
+            <StationSheet
+              key={open}
+              category={open}
+              city={city}
+              live={live}
+              playingId={power ? (station?.id ?? null) : null}
+              heard={heard}
+              initialShelf={shelf}
+              onStation={onStation}
+            />
+          </>
         ) : null}
       </div>
     </section>

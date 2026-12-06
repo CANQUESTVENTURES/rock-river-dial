@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
-
-const APP_NAME = "Rock River Dial";
+import { APP_DESCRIPTION, APP_NAME, APP_SHORT } from "@/lib/app-meta";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,22 +13,30 @@ export const Route = createRootRoute({
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
       { title: APP_NAME },
-      {
-        name: "description",
-        content:
-          "A retro AM/FM dial for Beloit and the Rock River stateline: Madison, Rockford, Chicago, Milwaukee, and the world.",
-      },
+      { name: "description", content: APP_DESCRIPTION },
       { name: "robots", content: "noindex, nofollow" },
       { name: "theme-color", content: "#070814" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: APP_NAME },
+      { name: "apple-mobile-web-app-title", content: APP_SHORT },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
+      {
+        rel: "apple-touch-startup-image",
+        href: "/splash-1170x2532.png",
+        media:
+          "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
+      },
+      {
+        rel: "apple-touch-startup-image",
+        href: "/splash-1284x2778.png",
+        media:
+          "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
+      },
       { rel: "stylesheet", href: appCss },
     ],
   }),
