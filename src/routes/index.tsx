@@ -50,6 +50,7 @@ function readPrefs(): Partial<Prefs> {
 
 function Home() {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const armed = useRef(false);
   const memory = useRef({ fm: 103.1, am: 720 });
   const lockRef = useRef<string | null>(null);
   const powerRef = useRef(false);
@@ -147,6 +148,12 @@ function Home() {
     }
   }, [ready, band, freq, volume, hiss]);
 
+  function armAudio(startingStation = false) {
+    if (armed.current) return;
+    armed.current = true;
+    if (!startingStation && !powerRef.current) radio.unlock();
+  }
+
   function tune(nextBand: Band, nextFreq: number, engage: boolean) {
     setWebId(null);
     const q = quantizeFreq(nextBand, nextFreq);
@@ -180,10 +187,12 @@ function Home() {
       radio.stop();
       return;
     }
+    armAudio(true);
     tune(band, freq, true);
   }, [band, freq]);
 
   function chooseCity(next: CityId) {
+    armAudio(powerRef.current);
     const same = city === next;
     cityRef.current = next;
     setCity(next);
@@ -344,6 +353,7 @@ function Home() {
               tune(next, memory.current[next], false);
             }}
             onFreq={(next, dragging) => {
+              armAudio(powerRef.current);
               tune(band, next, false);
               if (!dragging && powerRef.current && !matchStation(band, next, cityRef.current))
                 radio.seek(band);
@@ -392,18 +402,7 @@ function Home() {
         ) : null}
       </div>
       {picking ? (
-        <CityPicker
-          current={city}
-          onChoose={chooseCity}
-          onClose={
-            city
-              ? () => {
-                  setPicking(false);
-                  setWatch("radio");
-                }
-              : undefined
-          }
-        />
+        <CityPicker current={city} onChoose={chooseCity} onGesture={() => armAudio(powerRef.current)} />
       ) : null}
       {!picking && watch !== "radio" ? (
         <WatchChrome
@@ -422,7 +421,6 @@ function Home() {
       ) : null}
       {linking ? (
         <LinkDock
-          sound={!picking}
           mark={!picking}
           onReady={(up) => {
             liveRef.current = up;

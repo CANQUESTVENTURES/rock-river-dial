@@ -86,6 +86,7 @@
   position: relative;
   z-index: 10;
   height: var(--app-h, 100dvh);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -103,6 +104,8 @@
 /* ---------- cabinet ---------- */
 
 .cabinet {
+  min-width: 0;
+  max-width: 100%;
   --pulse: 0;
   --hue: 320;
   position: relative;
@@ -745,12 +748,63 @@
   }
 }
 
-@media (max-height: 740px) {
+@media (max-width: 480px), (max-height: 740px) {
   .dial {
-    height: 5.6rem;
+    height: 4.5rem;
+    margin-top: 0.35rem;
   }
   .detail-line {
     display: none;
+  }
+  .tab {
+    min-height: 2.15rem;
+  }
+  .tabs {
+    gap: 0.25rem;
+  }
+  .search-cell {
+    min-height: 2.2rem;
+    margin-top: 0.25rem;
+  }
+  .search-cell input {
+    height: 2rem;
+  }
+  .power,
+  .seek {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+  .header-link,
+  .city-chip {
+    min-height: 2rem;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+  .slider {
+    height: 1.55rem;
+  }
+  .now-play {
+    min-height: 0;
+    margin-top: 0.15rem;
+  }
+  .led .font-mono {
+    font-size: 1.35rem;
+  }
+  .cabinet {
+    padding: 0.4rem 0.45rem;
+  }
+  .safe-top {
+    padding-bottom: 0.35rem;
+  }
+  .volume {
+    gap: 0.3rem;
+  }
+  .band-switch button {
+    min-height: 1.85rem;
+  }
+  .mast .wordmark {
+    font-size: 1rem;
   }
 }
 
@@ -771,19 +825,24 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.55rem 0.75rem;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .header-actions {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.35rem;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .header-link,
-.city-chip,
-.intro-sound {
+.city-chip {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
@@ -802,11 +861,10 @@
   position: fixed;
   inset: 0;
   z-index: 25;
-  display: grid;
-  place-items: center;
-  padding: 1rem 0.75rem calc(5.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  padding: 0.35rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
   background: rgb(4 6 14 / 0.78);
-  overflow: auto;
+  overflow: hidden;
 }
 
 .city-picker-card,
@@ -851,22 +909,24 @@
 }
 
 .title-card {
-  text-align: center;
-  padding: 0.7rem 0.65rem 0.85rem;
-}
-
-.title-lockup {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  text-align: left;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+  padding: 0.45rem 0.45rem 0.5rem;
 }
 
-.title-copy .intro-sound {
-  min-height: 2rem;
-  margin-top: 0.3rem;
-  padding-block: 0.1rem;
+.title-wordmark {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.05rem, 5.4vw, 1.65rem);
+  letter-spacing: 0.12em;
+  line-height: 1.05;
+  white-space: nowrap;
 }
 
 .title-logo {
@@ -885,11 +945,48 @@
   border-radius: 0.75rem;
 }
 
+.city-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8.6rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  margin-top: 0.3rem;
+}
+
+.city-col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.28rem;
+}
+
+.city-side {
+  min-height: 1.65rem;
+  padding: 0.12rem 0.15rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--color-chrome) 32%, transparent);
+  background: rgb(8 12 24 / 0.92);
+  color: var(--color-chrome);
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.city-side[aria-checked="true"] {
+  border-color: var(--color-cyan);
+  color: var(--color-magenta-hot);
+  box-shadow: 0 0 10px rgb(61 231 255 / 0.35);
+}
+
 .city-dial {
   position: relative;
-  width: min(100%, 13.5rem);
+  width: min(100%, 8.6rem);
   aspect-ratio: 1;
-  margin: 0.55rem auto 0.15rem;
+  margin: 0 auto;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -992,15 +1089,39 @@
 }
 
 .city-dial-caption {
-  margin: 0.45rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.68rem;
   color: var(--color-steel);
 }
 
-.title-tools {
+.ad-row {
   display: flex;
-  justify-content: center;
-  margin-top: 0.55rem;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0.35rem;
+}
+
+.ad-row > .ad-slot,
+.ad-row > .ad-hit {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.ad-row .ad-slot {
+  margin: 0;
+}
+
+.ad-row .ad-slot-kicker,
+.ad-row .ad-slot-size,
+.ad-row .ad-slot-note {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .title-card .city-choice {

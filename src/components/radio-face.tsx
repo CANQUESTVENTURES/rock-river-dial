@@ -212,7 +212,7 @@ export function RadioFace({
             <h1 className="wordmark text-xl text-chrome">Midwest</h1>
             <p className="eyebrow mt-1 text-cyan">{here.name}</p>
           </div>
-          <div className="header-actions shrink-0">
+          <div className="header-actions">
             <button type="button" className="city-chip" onClick={onCity}>
               {here.short}
             </button>
@@ -285,10 +285,14 @@ export function RadioFace({
             </button>
           </div>
         </div>
-        <TitleMark place="header" />
-
-        {showSponsor && !searching && !open ? (
-          <DaypartCard city={city} onTune={(id) => onStation(id)} />
+        {!searching ? (
+          <div className="ad-row">
+            <TitleMark place="header" />
+            {showSponsor && !open ? (
+              <DaypartCard city={city} onTune={(id) => onStation(id)} />
+            ) : null}
+            {showSponsor && open ? <TabSponsor category={open} /> : null}
+          </div>
         ) : null}
 
         <Dial
@@ -432,7 +436,6 @@ export function RadioFace({
           />
         ) : open ? (
           <>
-            {showSponsor ? <TabSponsor category={open} /> : null}
             <StationSheet
               key={open}
               category={open}

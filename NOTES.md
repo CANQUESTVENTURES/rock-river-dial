@@ -12,9 +12,9 @@ The Mine button saves stations in this browser only (`midwest-dial-mine`): a nam
 
 ## Load screen and house cards
 
-Every launch opens on a title screen: the Midwest Dial icon, the name, and a round radio dial with the six cities around it. Turning the dial or tapping a city selects that city. The city labels are small so the screen can show the ad boxes. The link progress bar stays along the bottom while stations answer. Choosing a city, or keeping the saved one, opens the radio. The same screen comes back from the city control in the header.
+Every launch opens on a title screen: the name across the top, and a round radio dial with three cities on each side. Turning the dial or tapping a city selects that city and opens the radio. The city labels are small so the screen can show the ad boxes side by side. The link progress bar stays along the bottom while stations answer. The same screen comes back from the city control in the header.
 
-`/audio/intro-sting.mp3` is the optional sting (`INTRO_SRC` in `src/lib/app-meta.ts`). It plays only on that title screen, and only after a tap, because browsers block sound before a gesture. If the file is missing, the radio stays quiet. The owner supplies the file; it is not in the repo.
+There is no sound button. The first tap on play, the tuner, or a city unlocks audio so the browser will allow the radio to play. `/audio/intro-sting.mp3` (`INTRO_SRC` in `src/lib/app-meta.ts`) is unused; the file is not in the repo.
 
 Watch, in the header, leaves the audio running and fills the screen with the visualizer. Mini player keeps play, pause, the station name, and next. Hide controls clears everything except the small title mark; a tap (or Escape) brings the dial back. Lock-screen controls stay with the audio.
 

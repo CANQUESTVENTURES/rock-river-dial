@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { CITIES, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { AdSlot } from "@/components/sponsor-slots";
-import { IntroSound } from "@/components/intro-sound";
 
 const STEP = 360 / CITIES.length;
 
@@ -18,17 +17,17 @@ type DialProps = {
   index: number;
   onPreview: (index: number) => void;
   onCommit: (index: number) => void;
+  onGesture: () => void;
 };
 
 /** Cities sit on a round tuner. Dragging turns the needle; a tap picks the city under it. */
-function CityDial({ index, onPreview, onCommit }: DialProps) {
+function CityDial({ index, onPreview, onCommit, onGesture }: DialProps) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; deg: number; aim: number; moved: boolean } | null>(
     null,
   );
   const aimRef = useRef(index * STEP);
   const [live, setLive] = useState<number | null>(null);
-  const city = CITIES[index] ?? CITIES[0]!;
   const rotation = live ?? index * STEP;
 
   function degAt(clientX: number, clientY: number): number {
@@ -41,6 +40,7 @@ function CityDial({ index, onPreview, onCommit }: DialProps) {
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest("button")) return;
+    onGesture();
     event.currentTarget.setPointerCapture(event.pointerId);
     const aim = live ?? index * STEP;
     aimRef.current = aim;
@@ -98,8 +98,7 @@ function CityDial({ index, onPreview, onCommit }: DialProps) {
     <div
       ref={ref}
       className="city-dial"
-      role="radiogroup"
-      aria-label="Cities"
+      aria-label="City dial"
       tabIndex={0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -125,76 +124,73 @@ function CityDial({ index, onPreview, onCommit }: DialProps) {
         })}
       </svg>
       <span className="city-needle" style={{ transform: `translateX(-50%) rotate(${rotation}deg)` }} />
-      <span className="city-hub">
-        <span className="city-hub-kicker">City</span>
-        <span className="city-hub-name">{city.short}</span>
-      </span>
-      {CITIES.map((item, i) => {
-        const rad = ((i * STEP - 90) * Math.PI) / 180;
-        const radius = 47;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="radio"
-            className="city-pip"
-            aria-checked={i === index}
-            style={{
-              left: `${50 + Math.cos(rad) * radius}%`,
-              top: `${50 + Math.sin(rad) * radius}%`,
-            }}
-            onClick={() => {
-              onPreview(i);
-              onCommit(i);
-            }}
-          >
-            {item.name}
-          </button>
-        );
-      })}
+      <span className="city-hub" />
     </div>
+  );
+}
+
+function CityLabel({
+  index,
+  current,
+  onChoose,
+}: {
+  index: number;
+  current: number;
+  onChoose: (index: number) => void;
+}) {
+  const city = CITIES[index]!;
+  return (
+    <button
+      type="button"
+      role="radio"
+      className="city-side"
+      aria-checked={index === current}
+      onClick={() => onChoose(index)}
+    >
+      {city.name}
+    </button>
   );
 }
 
 type Props = {
   current: CityId | null;
   onChoose: (city: CityId) => void;
-  onClose?: () => void;
+  onGesture: () => void;
 };
 
-/** Title screen. A round dial picks the city; the open space under it is ad layout. */
-export function CityPicker({ current, onChoose, onClose }: Props) {
+/** Title screen. A round dial picks the city; ads sit in rows that fit the phone. */
+export function CityPicker({ current, onChoose, onGesture }: Props) {
   const start = Math.max(
     0,
     CITIES.findIndex((city) => city.id === current),
   );
   const [index, setIndex] = useState(start);
   const city = CITIES[index] ?? CITIES[0]!;
+  const commit = (next: number) => onChoose(CITIES[next]!.id);
 
   return (
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
       <div className="city-picker-card title-card">
-        <div className="title-lockup">
-          <img className="title-logo" src="/icon-512.png" alt="" width={48} height={48} />
-          <div className="title-copy">
-            <h1 className="wordmark text-xl text-chrome">{APP_NAME}</h1>
-            <IntroSound />
+        <h1 className="wordmark title-wordmark text-chrome">{APP_NAME}</h1>
+        <AdSlot fluid width={320} height={34} note="Banner" />
+        <div className="city-stage" role="radiogroup" aria-label="Cities">
+          <div className="city-col">
+            {[0, 1, 2].map((item) => (
+              <CityLabel key={item} index={item} current={index} onChoose={commit} />
+            ))}
+          </div>
+          <CityDial index={index} onPreview={setIndex} onCommit={commit} onGesture={onGesture} />
+          <div className="city-col">
+            {[3, 4, 5].map((item) => (
+              <CityLabel key={item} index={item} current={index} onChoose={commit} />
+            ))}
           </div>
         </div>
-        <AdSlot width={320} height={50} />
-        <CityDial
-          index={index}
-          onPreview={setIndex}
-          onCommit={(next) => onChoose(CITIES[next]!.id)}
-        />
-        <p className="city-dial-caption">Turn the dial or tap a city. Shared stations stay with you.</p>
-        <AdSlot width={300} height={250} note="House placeholder" />
-        <AdSlot width={320} height={100} note={`Tonight in ${city.name}`} />
-        {onClose ? (
-          <button type="button" className="city-dismiss" onClick={onClose}>
-            Keep this city
-          </button>
-        ) : null}
+        <p className="city-dial-caption">Turn the dial or tap a city.</p>
+        <div className="ad-row">
+          <AdSlot fluid width={160} height={52} note="House" />
+          <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} />
+        </div>
       </div>
     </div>
   );
