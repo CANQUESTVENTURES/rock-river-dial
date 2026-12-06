@@ -211,7 +211,6 @@ export function RadioFace({
           <div>
             <h1 className="wordmark text-xl text-chrome">Midwest</h1>
             <p className="eyebrow mt-1 text-cyan">{here.name}</p>
-            <TitleMark />
           </div>
           <div className="header-actions shrink-0">
             <button type="button" className="city-chip" onClick={onCity}>
@@ -283,6 +282,7 @@ export function RadioFace({
             </button>
           </div>
         </div>
+        <TitleMark place="header" />
 
         {showSponsor && !searching && !open ? (
           <DaypartCard city={city} onTune={(id) => onStation(id)} />

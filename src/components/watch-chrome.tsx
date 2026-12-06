@@ -39,7 +39,7 @@ export function WatchChrome({
     return (
       <button type="button" className="watch-full" aria-label="Show the dial" onClick={onRadio}>
         <span className="watch-title">
-          <TitleMark />
+          <TitleMark place="watch" />
         </span>
         <span className="watch-hint">Tap for the dial</span>
       </button>
@@ -59,7 +59,7 @@ export function WatchChrome({
       <div className="mini-copy">
         <p className="truncate font-display text-sm tracking-wide text-chrome">{name}</p>
         <p className="truncate text-xs text-steel">{detail}</p>
-        <TitleMark />
+        <TitleMark place="mini" />
       </div>
       <button type="button" className="mini-btn" aria-label="Next station" onClick={onNext}>
         <SkipForward size={18} />

@@ -57,7 +57,7 @@ export function LinkDock({
           <p className="mt-1 truncate font-display text-xs tracking-wide text-chrome">
             {failed ? "Nothing answered. Check the connection." : progress.call}
           </p>
-          {mark ? <TitleMark onLoad /> : null}
+          {mark ? <TitleMark place="link" /> : null}
         </div>
         {failed ? (
           <button type="button" className="retry" onClick={() => setAttempt((value) => value + 1)}>

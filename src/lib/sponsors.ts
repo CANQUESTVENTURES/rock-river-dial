@@ -3,7 +3,8 @@ import type { CityId } from "./cities.ts";
 /**
  * House placements only. No ad network, no outside creatives.
  * Set `enabled` to false and every sponsor slot disappears.
- * The header mark may show with one other slot. Slots never stack.
+ * Each slot renders as an outlined box at its pixel size so the layout can be checked.
+ * Slots stay in the page flow: they never cover the player and never interrupt audio.
  */
 export const SPONSORS = {
   enabled: true,

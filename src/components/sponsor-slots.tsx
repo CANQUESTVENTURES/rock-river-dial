@@ -1,26 +1,49 @@
-import { cityById, type CityId } from "@/lib/cities";
 import { daypartAt, featuredStationId, SPONSORS } from "@/lib/sponsors";
 import { stationById, type CategoryId } from "@/lib/stations";
+import type { CityId } from "@/lib/cities";
 
-export function TitleMark({ onLoad = false }: { onLoad?: boolean }) {
-  if (!SPONSORS.enabled || !SPONSORS.title.enabled) return null;
+type SlotProps = {
+  width: number;
+  height: number;
+  /** Short line under the size. Shown in full when the box is tall enough. */
+  note?: string;
+};
+
+/** Outlined house placeholder. The label is the slot's real pixel size. */
+export function AdSlot({ width, height, note }: SlotProps) {
+  if (!SPONSORS.enabled) return null;
+  const size = `${width}×${height}`;
+  const tight = height <= 40;
   return (
-    <p className={onLoad ? "sponsor-load" : "sponsor-mark"}>
-      <span className="eyebrow text-steel">{SPONSORS.title.line}</span>{" "}
-      <span className="text-chrome">{SPONSORS.title.name}</span>
-    </p>
+    <span
+      className={tight ? "ad-slot is-tight" : "ad-slot"}
+      style={{ width, height }}
+      role="img"
+      aria-label={note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
+    >
+      {tight ? (
+        <span className="ad-slot-size">Ad space {size}</span>
+      ) : (
+        <>
+          <span className="ad-slot-kicker">Ad space{note && height < 80 ? ` · ${note}` : ""}</span>
+          <span className="ad-slot-size">{size}</span>
+          {note && height >= 80 ? <span className="ad-slot-note">{note}</span> : null}
+        </>
+      )}
+    </span>
   );
 }
 
-export function TonightCard({ city }: { city: CityId | null }) {
-  if (!SPONSORS.enabled || !SPONSORS.tonight.enabled) return null;
-  const name = city ? cityById(city).name : "your city";
-  return (
-    <aside className="sponsor-card">
-      <p className="eyebrow text-magenta">Tonight in {name}</p>
-      <p className="text-sm text-chrome">{SPONSORS.tonight.body}</p>
-    </aside>
-  );
+const MARK = {
+  header: [320, 50],
+  watch: [120, 32],
+  mini: [160, 32],
+  link: [240, 32],
+} as const;
+
+export function TitleMark({ place = "header" }: { place?: keyof typeof MARK }) {
+  const [width, height] = MARK[place];
+  return <AdSlot width={width} height={height} />;
 }
 
 export function DaypartCard({ city, onTune }: { city: CityId; onTune: (id: string) => void }) {
@@ -30,16 +53,8 @@ export function DaypartCard({ city, onTune }: { city: CityId; onTune: (id: strin
   const station = id ? stationById(id) : undefined;
   if (!station) return null;
   return (
-    <button
-      type="button"
-      className="sponsor-card sponsor-daypart"
-      onClick={() => onTune(station.id)}
-    >
-      <span className="eyebrow text-magenta">House slot · {part.label}</span>
-      <span className="block font-display text-sm tracking-wide text-chrome">{station.name}</span>
-      <span className="block text-xs text-steel">
-        {station.call} · {station.city}
-      </span>
+    <button type="button" className="ad-hit" onClick={() => onTune(station.id)}>
+      <AdSlot width={320} height={100} note={`${part.label} · ${station.call}`} />
     </button>
   );
 }
@@ -48,5 +63,5 @@ export function TabSponsor({ category }: { category: CategoryId }) {
   if (!SPONSORS.enabled) return null;
   const line = SPONSORS.tabs[category];
   if (!line) return null;
-  return <p className="sponsor-tab eyebrow text-steel">{line}</p>;
+  return <AdSlot width={320} height={50} note={line} />;
 }
