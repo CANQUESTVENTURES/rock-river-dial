@@ -22,6 +22,7 @@ import {
   type Band,
 } from "@/lib/stations";
 import { CITY_KEY, cityById, isCity, type CityId } from "@/lib/cities";
+import { APP_NAME } from "@/lib/app-meta";
 import {
   isUserId,
   readUserStations,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/user-stations";
 import { CityPicker } from "@/components/city-picker";
 import { MyStations } from "@/components/my-stations";
+import { WatchChrome } from "@/components/watch-chrome";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -65,7 +67,8 @@ function Home() {
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
   const [city, setCity] = useState<CityId | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(true);
+  const [watch, setWatch] = useState<"radio" | "mini" | "full">("radio");
   const [mineOpen, setMineOpen] = useState(false);
   const [users, setUsers] = useState<UserStation[]>([]);
   const cityRef = useRef<CityId>("rock-river");
@@ -123,7 +126,7 @@ function Home() {
     const stored = localStorage.getItem(CITY_KEY);
     const saved = isCity(stored) ? stored : null;
     setCity(saved);
-    if (!saved) setPicking(true);
+    setPicking(true);
     const cached = cachedLive();
     if (cached) {
       liveRef.current = cached;
@@ -181,14 +184,17 @@ function Home() {
   }, [band, freq]);
 
   function chooseCity(next: CityId) {
+    const same = city === next;
     cityRef.current = next;
     setCity(next);
     setPicking(false);
+    setWatch("radio");
     try {
       localStorage.setItem(CITY_KEY, next);
     } catch {
       /* storage blocked */
     }
+    if (same) return;
     const anchor = cityById(next).anchor;
     memory.current.fm = anchor.fm;
     memory.current.am = anchor.am;
@@ -317,7 +323,7 @@ function Home() {
     <main className="stage">
       <StageVisualizer reduced={reduced} />
       <div className="stage-scroll">
-        {ready ? (
+        {ready && !picking && watch === "radio" ? (
           <RadioFace
             power={power}
             hiss={hiss}
@@ -347,13 +353,17 @@ function Home() {
             city={city ?? "rock-river"}
             onCity={() => setPicking(true)}
             onMine={() => setMineOpen((open) => !open)}
-            showSponsor={!picking && !mineOpen}
+            onWatch={(mode) => {
+              setMineOpen(false);
+              setWatch(mode);
+            }}
+            showSponsor={!mineOpen}
             extras={users.map(toStation)}
           />
         ) : (
           <div className="safe-top" />
         )}
-        {mineOpen && city ? (
+        {mineOpen && city && watch === "radio" ? (
           <div className="mx-auto w-full max-w-xl px-3">
             <MyStations
               city={city}
@@ -381,11 +391,33 @@ function Home() {
           </div>
         ) : null}
       </div>
-      {ready && picking ? (
+      {picking ? (
         <CityPicker
           current={city}
           onChoose={chooseCity}
-          onClose={city ? () => setPicking(false) : undefined}
+          onClose={
+            city
+              ? () => {
+                  setPicking(false);
+                  setWatch("radio");
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {!picking && watch !== "radio" ? (
+        <WatchChrome
+          mode={watch}
+          power={power}
+          name={station?.name ?? APP_NAME}
+          detail={station ? `${station.call} · ${station.city}` : "The dial is clear"}
+          onToggle={onPower}
+          onNext={() => {
+            if (radio.nudgeTape(1)) return;
+            seekRef.current(1);
+          }}
+          onRadio={() => setWatch("radio")}
+          onFull={() => setWatch("full")}
         />
       ) : null}
       {linking ? (

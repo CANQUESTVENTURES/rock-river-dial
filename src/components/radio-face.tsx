@@ -57,6 +57,7 @@ type Props = {
   city: CityId;
   onCity: () => void;
   onMine: () => void;
+  onWatch: (mode: "mini" | "full") => void;
   showSponsor: boolean;
   extras: Station[];
 };
@@ -83,6 +84,7 @@ export function RadioFace({
   city,
   onCity,
   onMine,
+  onWatch,
   showSponsor,
   extras,
 }: Props) {
@@ -92,6 +94,7 @@ export function RadioFace({
   const [open, setOpen] = useState<CategoryId | null>(null);
   const [shelf, setShelf] = useState<TapeAct | null>(null);
   const [focused, setFocused] = useState(false);
+  const [watchMenu, setWatchMenu] = useState(false);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<GenreId | null>(null);
   const searching = focused || query.trim() !== "" || genre !== null;
@@ -217,6 +220,41 @@ export function RadioFace({
             <button type="button" className="city-chip" onClick={onMine}>
               Mine
             </button>
+            <div className="watch-slot">
+              <button
+                type="button"
+                className="city-chip"
+                aria-expanded={watchMenu}
+                aria-haspopup="menu"
+                onClick={() => setWatchMenu((open) => !open)}
+              >
+                Watch
+              </button>
+              {watchMenu ? (
+                <div className="watch-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setWatchMenu(false);
+                      onWatch("mini");
+                    }}
+                  >
+                    Mini player
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setWatchMenu(false);
+                      onWatch("full");
+                    }}
+                  >
+                    Hide controls
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <Link to="/about" className="header-link">
               About
             </Link>

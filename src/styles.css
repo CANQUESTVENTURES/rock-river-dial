@@ -805,7 +805,7 @@
   display: grid;
   place-items: center;
   padding: 1rem 0.75rem calc(5.5rem + env(safe-area-inset-bottom));
-  background: rgb(4 6 14 / 0.97);
+  background: rgb(4 6 14 / 0.78);
   overflow: auto;
 }
 
@@ -848,6 +848,131 @@
   border-radius: 999px;
   color: var(--color-chrome);
   background: rgb(255 255 255 / 0.08);
+}
+
+.title-card {
+  text-align: center;
+}
+
+.title-logo {
+  width: 6.5rem;
+  height: 6.5rem;
+  margin-inline: auto;
+  border-radius: 1.35rem;
+  box-shadow: 0 0 36px rgb(61 231 255 / 0.28);
+}
+
+.title-tools {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.55rem;
+}
+
+.title-card .city-choice {
+  text-align: left;
+}
+
+.watch-slot {
+  position: relative;
+}
+
+.watch-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 6;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 11rem;
+  padding: 0.4rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in oklab, var(--color-cyan) 40%, transparent);
+  background: rgb(8 12 24 / 0.96);
+}
+
+.watch-menu button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.7rem;
+  color: var(--color-chrome);
+  text-align: left;
+}
+
+.watch-full {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  background: transparent;
+  color: var(--color-chrome);
+}
+
+.watch-title,
+.watch-hint {
+  position: absolute;
+  left: 1rem;
+  pointer-events: none;
+  text-align: left;
+}
+
+.watch-title {
+  top: calc(0.75rem + env(safe-area-inset-top));
+}
+
+.watch-hint {
+  top: auto;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-steel);
+}
+
+.mini-player {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(36rem, calc(100% - 1.25rem));
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 1.2rem;
+  border: 1px solid color-mix(in oklab, var(--color-cyan) 40%, transparent);
+  background: rgb(8 12 24 / 0.9);
+}
+
+.mini-copy {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.mini-copy .sponsor-mark {
+  margin-top: 0;
+}
+
+.mini-btn,
+.mini-text {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-chrome);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.mini-text {
+  padding-inline: 0.65rem;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .sponsor-mark,

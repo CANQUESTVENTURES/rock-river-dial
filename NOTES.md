@@ -12,7 +12,11 @@ The Mine button saves stations in this browser only (`midwest-dial-mine`): a nam
 
 ## Load screen and house cards
 
-`/audio/intro-sting.mp3` is the optional sting (`INTRO_SRC` in `src/lib/app-meta.ts`). It plays only on the load screen, and only after a tap, because browsers block sound before a gesture. If the file is missing, the radio stays quiet. The owner supplies the file; it is not in the repo.
+Every launch opens on a title screen: the Midwest Dial icon (`public/icon-512.png`, from `public/favicon.svg`), the name, and the city picker. The link progress bar stays along the bottom while stations answer. Choosing a city, or keeping the saved one, opens the dial. The same screen comes back from the city control in the header.
+
+`/audio/intro-sting.mp3` is the optional sting (`INTRO_SRC` in `src/lib/app-meta.ts`). It plays only on that title screen, and only after a tap, because browsers block sound before a gesture. If the file is missing, the radio stays quiet. The owner supplies the file; it is not in the repo.
+
+Watch, in the header, leaves the audio running and fills the screen with the visualizer. Mini player keeps play, pause, the station name, and next. Hide controls clears everything except the small title mark; a tap (or Escape) brings the dial back. Lock-screen controls stay with the audio.
 
 `src/lib/sponsors.ts` holds house placeholders (no ad network, no real sponsors). Set `SPONSORS.enabled` to false and every slot goes away. The title line can sit with one other slot. Slots never cover the player and never interrupt audio. The title line is on the load screen and in the header. A featured-station card uses the local daypart (6–10a, 10a–3p, 3–7p, 7p–12a) at the top of the dial. "Tonight in [city]" is on the city picker. Each open tab has one small sponsor line, and that line replaces the daypart card.
 

@@ -14,15 +14,7 @@ export function IntroSound() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = true;
-    audio.src = INTRO_SRC;
-    const onError = () => setMissing(true);
-    audio.addEventListener("error", onError);
-    return () => {
-      audio.removeEventListener("error", onError);
-      audio.pause();
-    };
+    return () => audio?.pause();
   }, []);
 
   function toggle() {
@@ -35,6 +27,7 @@ export function IntroSound() {
       return;
     }
     audio.muted = false;
+    if (!audio.src) audio.src = INTRO_SRC;
     void audio
       .play()
       .then(() => setArmed(true))
