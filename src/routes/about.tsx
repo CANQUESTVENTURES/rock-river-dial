@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_NAME, APP_VERSION } from "@/lib/app-meta";
+import { SiteLinks } from "@/components/site-links";
 
 export const Route = createFileRoute("/about")({
   component: About,
@@ -35,11 +36,7 @@ function About() {
         This copy does not include a public inbox. The person who publishes it supplies contact
         details for the store listing.
       </p>
-      <p>
-        <Link to="/privacy">Privacy</Link>
-        {" · "}
-        <Link to="/terms">Terms</Link>
-      </p>
+      <SiteLinks current="/about" />
     </main>
   );
 }

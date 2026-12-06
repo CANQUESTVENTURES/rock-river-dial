@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_NAME } from "@/lib/app-meta";
+import { SiteLinks } from "@/components/site-links";
 
 export const Route = createFileRoute("/terms")({
   component: Terms,
@@ -25,11 +26,7 @@ function Terms() {
         Do not use the app to break the law or to overload someone else's stream. The publisher of a
         copy can stop offering it at any time.
       </p>
-      <p>
-        <Link to="/about">About</Link>
-        {" · "}
-        <Link to="/privacy">Privacy</Link>
-      </p>
+      <SiteLinks current="/terms" />
     </main>
   );
 }

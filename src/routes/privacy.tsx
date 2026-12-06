@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_NAME } from "@/lib/app-meta";
+import { SiteLinks } from "@/components/site-links";
 
 export const Route = createFileRoute("/privacy")({
   component: Privacy,
@@ -31,11 +32,7 @@ function Privacy() {
         The installed app may cache its own shell (the page, icon, and manifest) so it can open
         offline. Audio and API calls are not cached.
       </p>
-      <p>
-        <Link to="/about">About</Link>
-        {" · "}
-        <Link to="/terms">Terms</Link>
-      </p>
+      <SiteLinks current="/privacy" />
     </main>
   );
 }

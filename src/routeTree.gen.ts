@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ClassifiedsRouteImport } from './routes/classifieds'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiAirRouteImport } from './routes/api/air'
@@ -29,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassifiedsRoute = ClassifiedsRouteImport.update({
+  id: '/classifieds',
+  path: '/classifieds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -80,6 +86,7 @@ const ApiShowsRoute = ApiShowsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/classifieds': typeof ClassifiedsRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/classifieds': typeof ClassifiedsRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/classifieds': typeof ClassifiedsRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/api/air': typeof ApiAirRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/classifieds'
     | '/privacy'
     | '/terms'
     | '/api/air'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/classifieds'
     | '/privacy'
     | '/terms'
     | '/api/air'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/classifieds'
     | '/privacy'
     | '/terms'
     | '/api/air'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  ClassifiedsRoute: typeof ClassifiedsRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   ApiAirRoute: typeof ApiAirRoute
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classifieds': {
+      id: '/classifieds'
+      path: '/classifieds'
+      fullPath: '/classifieds'
+      preLoaderRoute: typeof ClassifiedsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ClassifiedsRoute: ClassifiedsRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   ApiAirRoute: ApiAirRoute,

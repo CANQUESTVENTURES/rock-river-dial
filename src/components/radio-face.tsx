@@ -254,6 +254,9 @@ export function RadioFace({
                 </div>
               ) : null}
             </div>
+            <Link to="/classifieds" className="header-link">
+              Classifieds
+            </Link>
             <Link to="/about" className="header-link">
               About
             </Link>

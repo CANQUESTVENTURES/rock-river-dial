@@ -18,6 +18,8 @@ Every launch opens on a title screen: the Midwest Dial icon, the name, and a rou
 
 Watch, in the header, leaves the audio running and fills the screen with the visualizer. Mini player keeps play, pause, the station name, and next. Hide controls clears everything except the small title mark; a tap (or Escape) brings the dial back. Lock-screen controls stay with the audio.
 
+Classifieds (`/classifieds`) is a fixed newsprint page, linked from the radio header and from the page link bar. It follows the city saved on the dial. Three rows each hold one large outlined spot (featured on the left, display on the right, spotlight on the left) and smaller outlined line ads fill the rest. Tap More or swipe to rotate the placeholder lines. Place an ad explains that pricing is TBD and does not take payment or a submission. The page does not scroll on a phone.
+
 `src/lib/sponsors.ts` holds house placeholders (no ad network, no real sponsors). Set `SPONSORS.enabled` to false and every slot goes away. Each slot is an outlined box labeled "Ad space" with its pixel size, so the layout is visible before any creative exists. On the title screen those boxes are 320×50, 300×250, and 320×100 (Tonight in the city under the needle). The radio header is 320×50, the daypart card is 320×100, and an open tab is 320×50. The visuals title mark and the link bar use smaller boxes. Slots stay in the page flow: they never cover the player and never interrupt audio. The daypart card still tunes that city's featured station (6–10a, 10a–3p, 3–7p, 7p–12a) and hides while a tab is open.
 
 ## Icons and store kit
