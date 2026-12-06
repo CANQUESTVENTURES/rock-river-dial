@@ -18,17 +18,21 @@ Your city is remembered on the device. You can add your own stations. Nothing he
 
 radio, AM, FM, Midwest, Rockford, Quad Cities, Des Moines, Madison, Minneapolis, Chicago, public radio, sports radio
 
-## Screenshot sizes to capture from the running app
+## Screenshots in this folder
 
-- Apple iPhone 6.9": 1290×2796 (or 1320×2868)
-- Apple iPhone 6.5": 1284×2778
-- Apple iPad 13": 2064×2752
-- Google Play phone: 1080×1920
-- Google Play feature graphic: 1024×500
-- Microsoft Store: 1366×768 and a 300×300 icon (use `public/icon-512.png` scaled)
-- Amazon Appstore: 1280×720 and a 512×512 icon (`public/icon-512.png`)
+| File | Size | Use |
+| --- | --- | --- |
+| `screenshots/apple-1290x2796.png` | 1290×2796 | Apple iPhone 6.9" |
+| `screenshots/apple-1284x2778.png` | 1284×2778 | Apple iPhone 6.5" |
+| `screenshots/ipad-2064x2752.png` | 2064×2752 | Apple iPad 13" |
+| `screenshots/play-1080x1920.png` | 1080×1920 | Google Play phone |
+| `screenshots/feature-1024x500.png` | 1024×500 | Google Play feature graphic |
+| `screenshots/microsoft-1366x768.png` | 1366×768 | Microsoft Store |
+| `screenshots/amazon-1280x720.png` | 1280×720 | Amazon Appstore |
+| `screenshots/wide-1280x800.png` | 1280×800 | Wide manifest shot |
+| `icon-300.png` | 300×300 | Microsoft Store icon |
 
-Manifest screenshots, once captured, belong in `public/screenshots/` as `phone.png` (1080×1920) and `wide.png` (1280×800).
+The 512×512 icon for Amazon is `public/icon-512.png`. The PWA manifest uses `public/screenshots/phone.png` (1170×2532, the title screen) and `public/screenshots/wide.png` (1280×800).
 
 ## Still required before a store submission
 
