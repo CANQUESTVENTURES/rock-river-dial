@@ -22,7 +22,7 @@ import {
   type Band,
 } from "@/lib/stations";
 import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
-import { cityFromZip, locateCity } from "@/lib/zip-city";
+import { cityFromZip, geoPermission, locateCity, type LocateResult } from "@/lib/zip-city";
 import { APP_NAME } from "@/lib/app-meta";
 import {
   isUserId,
@@ -83,6 +83,7 @@ function Home() {
   const [users, setUsers] = useState<UserStation[]>([]);
   const cityRef = useRef<CityId>("rock-river");
   const locateGen = useRef(0);
+  const stopGesture = useRef<() => void>(() => {});
   const usersRef = useRef<UserStation[]>([]);
   const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
   const tapeTitles = useRef<string[]>([]);
@@ -148,17 +149,12 @@ function Home() {
     setHome(savedHome);
     setPickerCity(savedHome ?? saved);
     setPicking(true);
+    let cancelled = false;
     if (!savedHome) {
       const gen = ++locateGen.current;
-      setLocating(true);
-      void locateCity().then((found) => {
-        if (gen !== locateGen.current) return;
+      const apply = (found: CityId) => {
+        if (cancelled || gen !== locateGen.current) return;
         setLocating(false);
-        if (isCity(localStorage.getItem(HOME_KEY))) return;
-        if (!found) {
-          setGate(true);
-          return;
-        }
         try {
           localStorage.setItem(HOME_KEY, found);
         } catch {
@@ -170,6 +166,56 @@ function Home() {
         setZipNote(null);
         setHomeStamp((n) => n + 1);
         setToast(`Home set to ${cityById(found).name}`);
+      };
+      const fail = () => {
+        if (cancelled || gen !== locateGen.current) return;
+        if (isCity(localStorage.getItem(HOME_KEY))) return;
+        setLocating(false);
+        setGate(true);
+      };
+      const take = (result: LocateResult) => {
+        if (cancelled || gen !== locateGen.current) return;
+        if (isCity(localStorage.getItem(HOME_KEY))) {
+          setLocating(false);
+          return;
+        }
+        if (result.city) {
+          apply(result.city);
+          return;
+        }
+        if (result.reason === "needs-gesture") {
+          setLocating(false);
+          const onGesture = (event: Event) => {
+            const target = event.target;
+            if (target instanceof Element && target.closest(".set-home-locate")) return;
+            stopGesture.current();
+            if (cancelled || gen !== locateGen.current) return;
+            if (isCity(localStorage.getItem(HOME_KEY))) return;
+            setLocating(true);
+            void locateCity().then((second) => {
+              if (cancelled || gen !== locateGen.current) return;
+              if (second.city) apply(second.city);
+              else fail();
+            });
+          };
+          window.addEventListener("click", onGesture, true);
+          window.addEventListener("keydown", onGesture, true);
+          stopGesture.current = () => {
+            window.removeEventListener("click", onGesture, true);
+            window.removeEventListener("keydown", onGesture, true);
+          };
+          return;
+        }
+        fail();
+      };
+      setLocating(true);
+      void geoPermission().then((state) => {
+        if (cancelled || gen !== locateGen.current) return;
+        if (state === "denied") {
+          fail();
+          return;
+        }
+        void locateCity().then(take);
       });
     }
     const cached = cachedLive();
@@ -180,6 +226,10 @@ function Home() {
       setLinking(true);
     }
     setReady(true);
+    return () => {
+      cancelled = true;
+      stopGesture.current();
+    };
   }, []);
 
   useEffect(() => {
@@ -248,20 +298,25 @@ function Home() {
   }
 
   function useMyLocation() {
+    stopGesture.current();
     const gen = ++locateGen.current;
     setLocating(true);
     setZipNote(null);
-    void locateCity().then((found) => {
+    void locateCity().then((result) => {
       if (gen !== locateGen.current) return;
       setLocating(false);
-      if (!found) {
-        setZipNote("Location isn't available. Enter a ZIP.");
-        if (!isCity(localStorage.getItem(HOME_KEY))) setGate(true);
+      if (result.city) {
+        saveHome(result.city);
+        setPickerCity(result.city);
+        setToast(`Home set to ${cityById(result.city).name}`);
         return;
       }
-      saveHome(found);
-      setPickerCity(found);
-      setToast(`Home set to ${cityById(found).name}`);
+      if (result.reason === "needs-gesture") {
+        setZipNote("Tap Use my location again to allow it.");
+        return;
+      }
+      setZipNote("Location isn't available. Enter a ZIP.");
+      if (!isCity(localStorage.getItem(HOME_KEY))) setGate(true);
     });
   }
 

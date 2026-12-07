@@ -105,30 +105,103 @@ function miles(lat1: number, lon1: number, lat2: number, lon2: number): number {
   return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/**
- * Phone location, mapped to the nearest of the six cities.
- * Denied, unavailable, timed out, or outside the region resolves to null.
- */
-export function locateCity(timeoutMs = 8000): Promise<CityId | null> {
+export type GeoState = "granted" | "denied" | "prompt" | "unknown";
+
+export type LocateReason = "denied" | "unavailable" | "timeout" | "needs-gesture";
+
+export type LocateResult = {
+  city: CityId | null;
+  reason: LocateReason | null;
+};
+
+/** What the browser will do with a location request, without raising the prompt. */
+export function geoPermission(): Promise<GeoState> {
   return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      resolve(null);
-      return;
-    }
     let settled = false;
-    const finish = (city: CityId | null) => {
+    const finish = (state: GeoState) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
-      resolve(city);
+      resolve(state);
     };
-    const timer = window.setTimeout(() => finish(null), timeoutMs);
+    const timer = window.setTimeout(() => finish("unknown"), 500);
+    try {
+      if (typeof navigator === "undefined" || !navigator.permissions?.query) {
+        finish("unknown");
+        return;
+      }
+      navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((status) => {
+          const state = status.state;
+          if (state === "granted" || state === "denied" || state === "prompt") finish(state);
+          else finish("unknown");
+        })
+        .catch(() => finish("unknown"));
+    } catch {
+      finish("unknown");
+    }
+  });
+}
+
+/**
+ * Phone location, mapped to the nearest of the six cities.
+ * A successful fix always picks a city. Denied, unavailable, and timeout
+ * do not. A fast refusal while permission is still undecided means the
+ * browser wants a tap before it will show the prompt.
+ */
+export function locateCity(timeoutMs = 8000): Promise<LocateResult> {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      resolve({ city: null, reason: "unavailable" });
+      return;
+    }
+    let settled = false;
+    const started = performance.now();
+    const finish = (result: LocateResult) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = window.setTimeout(() => finish({ city: null, reason: "timeout" }), timeoutMs + 1500);
     navigator.geolocation.getCurrentPosition(
-      (pos) => finish(cityFromPoint(pos.coords.latitude, pos.coords.longitude)),
-      () => finish(null),
+      (pos) => {
+        const city = nearestCity(pos.coords.latitude, pos.coords.longitude);
+        finish(city ? { city, reason: null } : { city: null, reason: "unavailable" });
+      },
+      (err) => {
+        const fast = performance.now() - started < 500;
+        if (err.code === 1 && fast) {
+          void geoPermission().then((state) => {
+            finish({ city: null, reason: state === "denied" ? "denied" : "needs-gesture" });
+          });
+          return;
+        }
+        if (err.code === 1) finish({ city: null, reason: "denied" });
+        else if (err.code === 3) finish({ city: null, reason: "timeout" });
+        else finish({ city: null, reason: "unavailable" });
+      },
       { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 60_000 },
     );
   });
+}
+
+/** Nearest of the six cities. A real GPS fix always lands on one of them. */
+export function nearestCity(lat: number, lon: number): CityId | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  let best: CityId = "rock-river";
+  let bestMiles = Number.POSITIVE_INFINITY;
+  (Object.keys(CENTERS) as CityId[]).forEach((id) => {
+    const center = CENTERS[id];
+    const distance = miles(lat, lon, center.lat, center.lon);
+    if (distance < bestMiles) {
+      bestMiles = distance;
+      best = id;
+    }
+  });
+  return best;
 }
 
 /** Nearest of the six cities, or null when the point is outside the region. */

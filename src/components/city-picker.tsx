@@ -362,11 +362,8 @@ export function CityPicker({
   const homeBtn = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const city = CITIES[index] ?? CITIES[0]!;
-  const featured = city.id === "quad-cities" ? cantrellsAd() : adInfo(city.id, "featured");
-  const quadSmall =
-    city.id === "quad-cities"
-      ? { banner: hungryHoboAd(), sponsor: powellsAd(), local: habanerosAd() }
-      : null;
+  const quad = city.id === "quad-cities";
+  const featured = quad ? cantrellsAd() : adInfo(city.id, "featured");
   const lines = home ? homeLines(home) : [];
   const homeName = home ? cityById(home).short : "";
   const select = (next: number) => {
@@ -528,14 +525,14 @@ export function CityPicker({
             </div>
           </div>
           <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
-          <div className={quadSmall ? "ad-row is-lead" : "ad-row"}>
-            {quadSmall ? (
-              <AdSlot fluid largeTile width={220} height={88} info={whiteysAd()} />
+          <div className="ad-row">
+            {quad ? (
+              <AdSlot fluid width={160} height={76} info={whiteysAd()} />
             ) : (
               <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
             )}
-            {quadSmall ? (
-              <AdSlot fluid width={120} height={88} info={franksPizzaAd()} />
+            {quad ? (
+              <AdSlot fluid width={160} height={76} info={hungryHoboAd()} />
             ) : (
               <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
             )}
@@ -544,9 +541,19 @@ export function CityPicker({
             <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
           </div>
           <div className="ad-row ad-row-top">
-            <AdSlot fluid width={120} height={84} note="Banner" info={quadSmall?.banner ?? adInfo(city.id, "banner")} />
-            <AdSlot fluid width={120} height={84} note="Sponsor" info={quadSmall?.sponsor ?? adInfo(city.id, "sponsor")} />
-            <AdSlot fluid width={120} height={84} note="Local" info={quadSmall?.local ?? adInfo(city.id, "local")} />
+            {quad ? (
+              <>
+                <AdSlot fluid width={120} height={72} info={franksPizzaAd()} />
+                <AdSlot fluid width={120} height={72} info={powellsAd()} />
+                <AdSlot fluid width={120} height={72} info={habanerosAd()} />
+              </>
+            ) : (
+              <>
+                <AdSlot fluid width={120} height={84} note="Banner" info={adInfo(city.id, "banner")} />
+                <AdSlot fluid width={120} height={84} note="Sponsor" info={adInfo(city.id, "sponsor")} />
+                <AdSlot fluid width={120} height={84} note="Local" info={adInfo(city.id, "local")} />
+              </>
+            )}
           </div>
           {gated ? (
             <button type="button" className="home-shade" aria-label="Start here: set your home city" onClick={() => setOpen(true)} />

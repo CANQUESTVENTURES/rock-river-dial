@@ -151,7 +151,7 @@ export function habanerosAd(): AdInfo {
       website: { label: "habanerosgeneseo.com", href: "https://habanerosgeneseo.com" },
     }),
     logo: HABANEROS_LOGO,
-    tileTone: "cream",
+    tileTone: "white",
   };
 }
 
@@ -162,7 +162,7 @@ export function franksPizzaAd(): AdInfo {
       phone: "(309) 755-0625",
     }),
     logo: FRANKS_LOGO,
-    tileTone: "cream",
+    tileTone: "white",
   };
 }
 
