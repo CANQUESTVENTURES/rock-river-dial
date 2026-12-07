@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Decorative schematic of real waterways and main roads. Not a guide. -->
+  <g><path d="M540 36 C502.7 124 502.7 476 540 564 C577.3 652 726.7 652 764 564 C801.3 476 801.3 124 764 36 C726.7 -52 577.3 -52 540 36 Z" stroke="#3de7ff" stroke-width="2.6" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" fill="#3de7ff" fill-opacity="0.12"/>
+<path d="M517.6 326.4 C507.3 326.4 474.7 327.1 456 326.4 C437.3 325.7 414 322.7 405.6 322" stroke="#3de7ff" stroke-width="3.6" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M414 322 C409.3 311 397.7 278 386 256 C374.3 234 358 215.7 344 190 C330 164.3 309 116.7 302 102" stroke="#3de7ff" stroke-width="3.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M414 326.4 C416.3 333 432.7 352.1 428 366 C423.3 379.9 409.3 395.3 386 410 C362.7 424.7 327.7 439.3 288 454 C248.3 468.7 171.3 490.7 148 498" stroke="#3de7ff" stroke-width="3.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M498 58 C499.4 98.3 503.1 223 506.4 300 C509.7 377 515.7 483.3 517.6 520" stroke="#e8eef8" stroke-width="1.5" stroke-opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M148 124 C166.7 135 220.3 160.7 260 190 C299.7 219.3 358 267 386 300 C414 333 418.7 351.3 428 388 C437.3 424.7 439.7 498 442 520" stroke="#e8eef8" stroke-width="1.8" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M400 348.4 C367.3 351.3 260 362.3 204 366 C148 369.7 87.3 369.7 64 370.4" stroke="#e8eef8" stroke-width="1.7" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M372 102 C372 164.3 372 413.7 372 476" stroke="#e8eef8" stroke-width="1.05" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M260 102 C264.7 164.3 283.3 413.7 288 476" stroke="#e8eef8" stroke-width="1.05" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120 212 C180.7 212 423.3 212 484 212" stroke="#e8eef8" stroke-width="1.05" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120 432 C180.7 432 423.3 432 484 432" stroke="#e8eef8" stroke-width="1.05" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M428 322 C400 303.7 316 248.7 260 212 C204 175.3 120 120.3 92 102" stroke="#e8eef8" stroke-width="1.15" stroke-opacity="0.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M120 102 C180.7 25 418.7 10.3 484 80 C549.3 149.7 572.7 443 512 520 C451.3 597 185.3 611.7 120 542 C54.7 472.3 59.3 179 120 102 Z" stroke="#ff3dbe" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

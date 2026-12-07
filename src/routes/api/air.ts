@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { STREAM_BY_ID, stationById } from "@/lib/stations";
 import { episodeFor, trackUrl } from "@/lib/tapes";
+import { decodeUserStream } from "@/lib/user-stations";
 
 function mimeFor(url: string, header: string | null): string | null {
   const raw = header?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -15,12 +16,12 @@ function mimeFor(url: string, header: string | null): string | null {
 
 async function proxy(upstream: string, request: Request, file: boolean): Promise<Response> {
   const headers: Record<string, string> = {
-    "User-Agent": "Mozilla/5.0 (compatible; RockRiverDial/1.0; +https://grok.com)",
+    "User-Agent": "Mozilla/5.0 (compatible; RockRiverDial/1.0)",
     Accept: "*/*",
     "Accept-Encoding": "identity",
     "Icy-MetaData": "0",
   };
-  const range = file ? request.headers.get("range")?.trim() ?? "" : "";
+  const range = file ? (request.headers.get("range")?.trim() ?? "") : "";
   if (/^bytes=\d+-\d*$/.test(range)) headers.Range = range;
 
   let upstreamRes: Response;
@@ -45,6 +46,9 @@ async function proxy(upstream: string, request: Request, file: boolean): Promise
     "Content-Type": mime,
     "Cache-Control": file ? "private, max-age=3600" : "no-store",
     "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges",
+    "Cross-Origin-Resource-Policy": "cross-origin",
   });
   if (file) {
     out.set("Accept-Ranges", "bytes");
@@ -65,6 +69,13 @@ export const Route = createFileRoute("/api/air")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
+        const user = url.searchParams.get("user");
+        if (user) {
+          const upstream = decodeUserStream(user);
+          if (!upstream) return new Response("Unknown station", { status: 404 });
+          return proxy(upstream, request, false);
+        }
+
         const tape = url.searchParams.get("tape");
         if (tape) {
           const index = Number(url.searchParams.get("n") ?? "0");

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Decorative schematic of real waterways and main roads. Not a guide. -->
+  <g><path d="M608 63.8 C612.3 77.7 627.5 119.4 634 147.2 C640.5 175 660 206.2 647 230.5 C634 254.8 588.5 279.2 556 293.1 C523.5 307 486.7 306.3 452 313.9 C417.3 321.5 382.7 330.8 348 338.9 C313.3 347 274.3 350.5 244 362.5 C213.7 374.6 185.5 389.2 166 411.2 C146.5 433.2 133.5 480.6 127 494.5" stroke="#3de7ff" stroke-width="6" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 300 C486.7 303.5 434.7 313.4 400 320.8 C365.3 328.2 326.3 336.4 296 344.5 C265.7 352.6 231 365.3 218 369.5" stroke="#3de7ff" stroke-width="2.2" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M712 432 C690.3 433.6 625.3 438.7 582 441.7 C538.7 444.7 495.3 450.6 452 450.1 C408.7 449.6 361 445.4 322 438.9 C283 432.4 246.2 417.7 218 411.2 C189.8 404.7 163.8 401.9 153 400" stroke="#3de7ff" stroke-width="3.4" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M88 168 C148.7 171.5 348 182.6 452 188.8 C556 195.1 668.7 202.7 712 205.5" stroke="#e8eef8" stroke-width="1.8" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M452 119.4 C450.9 147.2 452 225.9 445.5 286.1 C439 346.3 418.4 448.2 413 480.6" stroke="#e8eef8" stroke-width="1.6" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M322 147.2 C296 161.1 200.7 193.5 166 230.5 C131.3 267.6 109.7 323.2 114 369.5 C118.3 415.8 179 485.3 192 508.4" stroke="#e8eef8" stroke-width="1.6" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M114 174.9 C213.7 137.9 582 114.8 686 147.2 C790 179.6 755.3 309.3 738 369.5 C720.7 429.7 673 480.6 582 508.4 C491 536.2 274.3 559.4 192 536.2 C109.7 513.1 101 429.7 88 369.5 C75 309.3 14.3 212 114 174.9 Z" stroke="#ff3dbe" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
