@@ -33,7 +33,7 @@ export const CANTRELLS_LOGO = {
 function textAd(
   name: string,
   tag: string,
-  extra?: Pick<AdInfo, "address" | "phone" | "website" | "note">,
+  extra?: Pick<AdInfo, "address" | "phone" | "hours" | "website" | "note">,
 ): AdInfo {
   return { name, mark: "", tile: true, description: tag, ...extra };
 }
@@ -52,6 +52,17 @@ export function habanerosAd(): AdInfo {
     address: "1225 S Oakwood Ave, Geneseo, IL 61254",
     phone: "(309) 944-4652",
     website: { label: "habanerosgeneseo.com", href: "https://habanerosgeneseo.com" },
+  });
+}
+
+export function whiteysAd(): AdInfo {
+  return textAd("Whitey's Ice Cream", "The Best in the Midwest • Quad Cities since 1933", {
+    address: "9 Quad Cities locations",
+    hours: "Sun–Thu 10 AM–9 PM, Fri–Sat 10 AM–10 PM",
+    website: {
+      label: "whiteysicecream.com/locations",
+      href: "https://www.whiteysicecream.com/locations/",
+    },
   });
 }
 

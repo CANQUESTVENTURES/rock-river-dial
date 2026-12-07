@@ -17,10 +17,12 @@ type SlotProps = {
   info?: AdInfo;
   /** Replaces the outline label. Kept at the slot size with object-fit contain. */
   logo?: { webp: string; png: string };
+  /** Full-width text tile. Larger type than the small spots. */
+  largeTile?: boolean;
 };
 
 /** Outlined house placeholder. The label is the slot's real pixel size. */
-export function AdSlot({ width, height, note, fluid = false, info, logo }: SlotProps) {
+export function AdSlot({ width, height, note, fluid = false, info, logo, largeTile = false }: SlotProps) {
   const open = useAdInfo();
   const ref = useRef<HTMLButtonElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -52,6 +54,7 @@ export function AdSlot({ width, height, note, fluid = false, info, logo }: SlotP
         fluid ? "is-fluid" : "",
         logo ? "has-logo" : "",
         info?.tile ? "has-tile" : "",
+        largeTile ? "is-billboard" : "",
       ]
         .filter(Boolean)
         .join(" ")}

@@ -1596,6 +1596,15 @@ button.ad-slot {
   color: var(--color-steel);
 }
 
+.ad-slot.is-billboard .ad-tile-name {
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+}
+
+.ad-slot.is-billboard .ad-tile-tag {
+  font-size: 0.68rem;
+}
+
 .ad-slot.has-logo picture {
   display: block;
   flex: 1 1 auto;
