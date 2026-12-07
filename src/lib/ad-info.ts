@@ -30,7 +30,11 @@ export const CANTRELLS_LOGO = {
   png: "/ads/cantrells-towing-logo.png",
 } as const;
 
-function textAd(name: string, tag: string, extra?: Pick<AdInfo, "address" | "note">): AdInfo {
+function textAd(
+  name: string,
+  tag: string,
+  extra?: Pick<AdInfo, "address" | "phone" | "website" | "note">,
+): AdInfo {
   return { name, mark: "", tile: true, description: tag, ...extra };
 }
 
@@ -43,10 +47,11 @@ export function qcTireKingAd(): AdInfo {
   return textAd("QC Tire King", "Tires • Quad Cities");
 }
 
-export function etaTableAd(): AdInfo {
-  return textAd("ETA Table + Tap", "Bar & grill • Moline", {
-    address: "2601 52nd Ave, Moline, IL",
-    note: "From the Habaneros family",
+export function habanerosAd(): AdInfo {
+  return textAd("Habaneros Mexican Grill & Cantina", "Mexican • Geneseo", {
+    address: "1225 S Oakwood Ave, Geneseo, IL 61254",
+    phone: "(309) 944-4652",
+    website: { label: "habanerosgeneseo.com", href: "https://habanerosgeneseo.com" },
   });
 }
 

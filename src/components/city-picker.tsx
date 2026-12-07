@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CITIES, cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { homeLines } from "@/lib/classifieds";
-import { adInfo, cantrellsAd, etaTableAd, mcCustomsAd, qcTireKingAd } from "@/lib/ad-info";
+import { adInfo, cantrellsAd, habanerosAd, mcCustomsAd, qcTireKingAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
 
 function wrap(deg: number): number {
@@ -212,7 +212,7 @@ export function CityPicker({
   const featured = city.id === "quad-cities" ? cantrellsAd() : adInfo(city.id, "featured");
   const quadSmall =
     city.id === "quad-cities"
-      ? { banner: mcCustomsAd(), sponsor: qcTireKingAd(), local: etaTableAd() }
+      ? { banner: mcCustomsAd(), sponsor: qcTireKingAd(), local: habanerosAd() }
       : null;
   const saved = home === city.id;
   const [zip, setZip] = useState("");
