@@ -8,23 +8,21 @@ export const Route = createFileRoute("/about")({
 
 function About() {
   return (
-    <main className="legal">
+    <main className="legal about-page">
       <p>
         <Link to="/">Back to the dial</Link>
       </p>
       <h1>About {APP_NAME}</h1>
       <p>Version {APP_VERSION}</p>
       <p>
-        {APP_NAME} is a retro radio for six Midwest cities. Rock River (Rockford, Beloit,
-        Janesville) is one of them, along with the Quad Cities, Des Moines, Madison, Minneapolis–St.
-        Paul, and Chicago. Jam, archive, scripture, and internet stations are shared. Each city's
-        own stations stay with that city.
+        The Midwest Dial is a retro radio and classified bulletin for Rockford, Beloit, Janesville,
+        the Quad Cities, Des Moines, Madison, Minneapolis–St. Paul, and Chicago. Set your home city
+        for all your local stations or cruise the region!
       </p>
       <h2>Credits</h2>
       <p>
-        Built for CANQUEST. Live shows come from the Live Music Archive through Relisten, or from
-        archive.org when a band is not on Relisten. Scripture readings are LibriVox. Station streams
-        are the public listener URLs those stations publish.
+        Midwest Dial was built by CanQuest Ventures to serve its home region and the people of its
+        local communities.
       </p>
       <h2>Sources</h2>
       <p>
