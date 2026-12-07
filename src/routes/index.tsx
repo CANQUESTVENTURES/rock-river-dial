@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { RadioFace } from "@/components/radio-face";
 import { LinkDock } from "@/components/link-screen";
 import { StageVisualizer } from "@/components/visualizer";
@@ -32,7 +32,7 @@ import {
 } from "@/lib/user-stations";
 import { CityPicker } from "@/components/city-picker";
 import { MyStations } from "@/components/my-stations";
-import { WatchChrome } from "@/components/watch-chrome";
+import { VisualizerScreen } from "@/components/watch-chrome";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -71,7 +71,8 @@ function Home() {
   const [home, setHome] = useState<CityId | null>(null);
   const [pickerCity, setPickerCity] = useState<CityId | null>(null);
   const [picking, setPicking] = useState(true);
-  const [watch, setWatch] = useState<"radio" | "mini" | "full">("radio");
+  const [watch, setWatch] = useState<"radio" | "visual">("radio");
+  const [pickSeq, setPickSeq] = useState(0);
   const [mineOpen, setMineOpen] = useState(false);
   const [users, setUsers] = useState<UserStation[]>([]);
   const cityRef = useRef<CityId>("rock-river");
@@ -226,6 +227,8 @@ function Home() {
   }
 
   function onStation(id: string, pick?: ShowPick) {
+    setMineOpen(false);
+    setPickSeq((n) => n + 1);
     if (isUserId(id)) {
       const item = usersRef.current.find((entry) => entry.id === id);
       if (!item) return;
@@ -344,7 +347,7 @@ function Home() {
   }, []);
 
   return (
-    <main className="stage">
+    <main className="stage" data-screen={picking ? "intro" : watch}>
       <StageVisualizer reduced={reduced} />
       <div className="stage-scroll">
         {ready && !picking && watch === "radio" ? (
@@ -381,10 +384,11 @@ function Home() {
               setPicking(true);
             }}
             onMine={() => setMineOpen((open) => !open)}
-            onWatch={(mode) => {
+            onVisualize={() => {
               setMineOpen(false);
-              setWatch(mode);
+              setWatch("visual");
             }}
+            pickSeq={pickSeq}
             showSponsor={!mineOpen}
             extras={users.map(toStation)}
           />
@@ -429,24 +433,22 @@ function Home() {
           onGesture={() => armAudio(powerRef.current)}
         />
       ) : null}
-      {!picking && watch !== "radio" ? (
-        <WatchChrome
-          mode={watch}
+      {!picking && watch === "visual" ? (
+        <VisualizerScreen
           power={power}
           name={station?.name ?? APP_NAME}
-          detail={station ? `${station.call} · ${station.city}` : "The dial is clear"}
           onToggle={onPower}
-          onNext={() => {
-            if (radio.nudgeTape(1)) return;
-            seekRef.current(1);
-          }}
           onRadio={() => setWatch("radio")}
-          onFull={() => setWatch("full")}
         />
+      ) : null}
+      {!picking && watch === "radio" ? (
+        <Link to="/about" className="about-corner">
+          About
+        </Link>
       ) : null}
       {linking ? (
         <LinkDock
-          mark={!picking}
+          mark={!picking && watch === "radio"}
           onReady={(up) => {
             liveRef.current = up;
             setLive(up);

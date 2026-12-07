@@ -97,9 +97,9 @@ export function MyStations({
   }
 
   return (
-    <div className="mine-sheet" role="dialog" aria-label="My stations">
+    <div className="mine-sheet" role="dialog" aria-label="Favorites">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-wide text-chrome">My Stations</h2>
+        <h2 className="font-display text-lg tracking-wide text-chrome">Favorites</h2>
         <button type="button" className="city-dismiss" onClick={onClose}>
           Close
         </button>

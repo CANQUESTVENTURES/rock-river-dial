@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AudioLines, ChevronLeft, ChevronRight, Download, Power, Volume2 } from "lucide-react";
+import { AudioLines, ChevronLeft, ChevronRight, Download, Heart, Power, Volume2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import {
   CATEGORIES,
@@ -57,7 +57,8 @@ type Props = {
   city: CityId;
   onCity: () => void;
   onMine: () => void;
-  onWatch: (mode: "mini" | "full") => void;
+  onVisualize: () => void;
+  pickSeq: number;
   showSponsor: boolean;
   extras: Station[];
 };
@@ -84,7 +85,8 @@ export function RadioFace({
   city,
   onCity,
   onMine,
-  onWatch,
+  onVisualize,
+  pickSeq,
   showSponsor,
   extras,
 }: Props) {
@@ -94,7 +96,6 @@ export function RadioFace({
   const [open, setOpen] = useState<CategoryId | null>(null);
   const [shelf, setShelf] = useState<TapeAct | null>(null);
   const [focused, setFocused] = useState(false);
-  const [watchMenu, setWatchMenu] = useState(false);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<GenreId | null>(null);
   const searching = focused || query.trim() !== "" || genre !== null;
@@ -124,6 +125,14 @@ export function RadioFace({
     };
   }, [searching]);
 
+  useEffect(() => {
+    setOpen(null);
+    setShelf(null);
+    setQuery("");
+    setGenre(null);
+    setFocused(false);
+  }, [pickSeq]);
+
   function closeSearch(backToTop: boolean) {
     setQuery("");
     setGenre(null);
@@ -139,14 +148,19 @@ export function RadioFace({
       setShelf(item.tape);
       return;
     }
-    closeSearch(true);
-    onStation(item.id);
+    playStation(item.id);
+  }
+
+  function playStation(id: string, pick?: ShowPick) {
+    setOpen(null);
+    setShelf(null);
+    closeSearch(false);
+    onStation(id, pick);
   }
 
   function pickHit(hit: SearchHit) {
     if (hit.kind === "show") {
-      closeSearch(true);
-      onStation(hit.show.act, pickFor(hit.show));
+      playStation(hit.show.act, pickFor(hit.show));
       return;
     }
     pickStationItem(hit.station);
@@ -214,51 +228,16 @@ export function RadioFace({
           </div>
           <div className="header-actions">
             <button type="button" className="city-chip" onClick={onCity}>
-              {here.short}
+              Home
             </button>
-            <button type="button" className="city-chip" onClick={onMine}>
-              Mine
+            <button type="button" className="power" aria-label="Favorites" onClick={onMine}>
+              <Heart size={16} strokeWidth={2.25} />
             </button>
-            <div className="watch-slot">
-              <button
-                type="button"
-                className="city-chip"
-                aria-expanded={watchMenu}
-                aria-haspopup="menu"
-                onClick={() => setWatchMenu((open) => !open)}
-              >
-                Watch
-              </button>
-              {watchMenu ? (
-                <div className="watch-menu" role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setWatchMenu(false);
-                      onWatch("mini");
-                    }}
-                  >
-                    Mini player
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setWatchMenu(false);
-                      onWatch("full");
-                    }}
-                  >
-                    Hide controls
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            <button type="button" className="city-chip" onClick={onVisualize}>
+              Visualizer
+            </button>
             <Link to="/classifieds" className="header-link">
               Classifieds
-            </Link>
-            <Link to="/about" className="header-link">
-              About
             </Link>
             {onInstall ? (
               <button type="button" className="power" aria-label="Install app" onClick={onInstall}>
@@ -289,7 +268,7 @@ export function RadioFace({
           <div className="ad-row">
             <TitleMark place="header" />
             {showSponsor && !open ? (
-              <DaypartCard city={city} onTune={(id) => onStation(id)} />
+              <DaypartCard city={city} onTune={(id) => playStation(id)} />
             ) : null}
             {showSponsor && open ? <TabSponsor category={open} /> : null}
           </div>
@@ -444,7 +423,7 @@ export function RadioFace({
               playingId={power ? (station?.id ?? null) : null}
               heard={heard}
               initialShelf={shelf}
-              onStation={onStation}
+              onStation={playStation}
             />
           </>
         ) : null}

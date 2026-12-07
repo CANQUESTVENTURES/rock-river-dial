@@ -1,28 +1,63 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CITIES, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { AdSlot } from "@/components/sponsor-slots";
-
-const STEP = 360 / CITIES.length;
 
 function wrap(deg: number): number {
   return ((deg % 360) + 360) % 360;
 }
 
-function nearest(deg: number): number {
-  return Math.round(deg / STEP) % CITIES.length;
+function gap(a: number, b: number): number {
+  const d = Math.abs(wrap(a) - wrap(b));
+  return Math.min(d, 360 - d);
+}
+
+/** Closest of the six label angles. Nothing between them, including 12 and 6 o'clock, is a rest. */
+function nearest(deg: number, angles: number[]): number {
+  let best = 0;
+  let bestGap = 360;
+  angles.forEach((angle, index) => {
+    const distance = gap(deg, angle);
+    if (distance < bestGap) {
+      bestGap = distance;
+      best = index;
+    }
+  });
+  return best;
+}
+
+function stepClockwise(index: number, angles: number[], direction: 1 | -1): number {
+  const here = angles[index] ?? 0;
+  let best = index;
+  let bestDelta = 360;
+  angles.forEach((angle, item) => {
+    if (item === index) return;
+    const delta = direction > 0 ? wrap(angle - here) : wrap(here - angle);
+    if (delta > 0 && delta < bestDelta) {
+      bestDelta = delta;
+      best = item;
+    }
+  });
+  return best;
 }
 
 type DialProps = {
   index: number;
+  angles: number[];
+  dialRef: (node: HTMLDivElement | null) => void;
   onPreview: (index: number) => void;
   onGesture: () => void;
   onLaunch: () => void;
 };
 
 /** The needle rests on a city. Turning or tapping selects that city and stays on this screen. */
-function CityDial({ index, onPreview, onGesture, onLaunch }: DialProps) {
+function CityDial({ index, angles, dialRef, onPreview, onGesture, onLaunch }: DialProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const setRef = (node: HTMLDivElement | null) => {
+    ref.current = node;
+    dialRef(node);
+  };
   const drag = useRef<{ x: number; y: number } | null>(null);
 
   function degAt(clientX: number, clientY: number): number {
@@ -36,21 +71,25 @@ function CityDial({ index, onPreview, onGesture, onLaunch }: DialProps) {
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest("button")) return;
     onGesture();
-    event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* Move events still update the city while the pointer stays on the dial. */
+    }
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const state = drag.current;
     if (!state) return;
     if (Math.hypot(event.clientX - state.x, event.clientY - state.y) <= 6) return;
-    onPreview(nearest(degAt(event.clientX, event.clientY)));
+    if (angles.length === CITIES.length) onPreview(nearest(degAt(event.clientX, event.clientY), angles));
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
     drag.current = null;
-    onPreview(nearest(degAt(event.clientX, event.clientY)));
+    if (angles.length === CITIES.length) onPreview(nearest(degAt(event.clientX, event.clientY), angles));
   }
 
   function onPointerCancel() {
@@ -58,18 +97,19 @@ function CityDial({ index, onPreview, onGesture, onLaunch }: DialProps) {
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (angles.length !== CITIES.length) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
-      onPreview((index + 1) % CITIES.length);
+      onPreview(stepClockwise(index, angles, 1));
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
-      onPreview((index + CITIES.length - 1) % CITIES.length);
+      onPreview(stepClockwise(index, angles, -1));
     }
   }
 
   return (
     <div
-      ref={ref}
+      ref={setRef}
       className="city-dial"
       aria-label="City dial"
       tabIndex={0}
@@ -98,7 +138,8 @@ function CityDial({ index, onPreview, onGesture, onLaunch }: DialProps) {
       </svg>
       <span
         className="city-needle"
-        style={{ transform: `translateX(-50%) rotate(${index * STEP}deg)` }}
+        data-angle={angles[index] ?? ""}
+        style={{ transform: `translateX(-50%) rotate(${angles[index] ?? 0}deg)` }}
       />
       <button type="button" className="city-launch" onClick={onLaunch}>
         Launch
@@ -111,14 +152,17 @@ function CityLabel({
   index,
   current,
   onChoose,
+  buttonRef,
 }: {
   index: number;
   current: number;
   onChoose: (index: number) => void;
+  buttonRef: (node: HTMLButtonElement | null) => void;
 }) {
   const city = CITIES[index]!;
   return (
     <button
+      ref={buttonRef}
       type="button"
       role="radio"
       className="city-side"
@@ -145,12 +189,52 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
     CITIES.findIndex((city) => city.id === initial),
   );
   const [index, setIndex] = useState(start);
+  const [angles, setAngles] = useState<number[]>([]);
+  const dialNode = useRef<HTMLDivElement | null>(null);
+  const labelNodes = useRef<(HTMLButtonElement | null)[]>(CITIES.map(() => null));
   const city = CITIES[index] ?? CITIES[0]!;
   const saved = home === city.id;
   const select = (next: number) => {
     onGesture();
     setIndex(next);
   };
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const dial = dialNode.current;
+      if (!dial) return;
+      const box = dial.getBoundingClientRect();
+      const cx = box.left + box.width / 2;
+      const cy = box.top + box.height / 2;
+      const next = CITIES.map((_, item) => {
+        const label = labelNodes.current[item];
+        if (!label) return 0;
+        const rect = label.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - cx;
+        const dy = rect.top + rect.height / 2 - cy;
+        return wrap((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+      });
+      if (next.some((angle) => Number.isNaN(angle))) return;
+      setAngles((current) =>
+        current.length === next.length && current.every((angle, item) => gap(angle, next[item]!) < 0.4)
+          ? current
+          : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (dialNode.current) observer.observe(dialNode.current);
+    labelNodes.current.forEach((node) => {
+      if (node) observer.observe(node);
+    });
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, []);
 
   return (
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
@@ -163,18 +247,38 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
         <div className="city-stage" role="radiogroup" aria-label="Cities">
           <div className="city-col">
             {[0, 1, 2].map((item) => (
-              <CityLabel key={item} index={item} current={index} onChoose={select} />
+              <CityLabel
+                key={item}
+                index={item}
+                current={index}
+                onChoose={select}
+                buttonRef={(node) => {
+                  labelNodes.current[item] = node;
+                }}
+              />
             ))}
           </div>
           <CityDial
             index={index}
+            angles={angles}
+            dialRef={(node) => {
+              dialNode.current = node;
+            }}
             onPreview={setIndex}
             onGesture={onGesture}
             onLaunch={() => onLaunch(city.id)}
           />
           <div className="city-col">
             {[3, 4, 5].map((item) => (
-              <CityLabel key={item} index={item} current={index} onChoose={select} />
+              <CityLabel
+                key={item}
+                index={item}
+                current={index}
+                onChoose={select}
+                buttonRef={(node) => {
+                  labelNodes.current[item] = node;
+                }}
+              />
             ))}
           </div>
         </div>
@@ -192,7 +296,15 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
           <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} />
         </div>
         <div className="ad-feature">
-          <AdSlot fluid width={320} height={104} note="Featured" />
+          <AdSlot fluid width={320} height={88} note="Featured" />
+        </div>
+        <div className="intro-links">
+          <Link to="/classifieds" className="classifieds-banner">
+            Classifieds
+          </Link>
+          <Link to="/about" className="intro-about">
+            About
+          </Link>
         </div>
       </div>
     </div>
