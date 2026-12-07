@@ -16,19 +16,14 @@ function nearest(deg: number): number {
 type DialProps = {
   index: number;
   onPreview: (index: number) => void;
-  onCommit: (index: number) => void;
   onGesture: () => void;
+  onLaunch: () => void;
 };
 
-/** Cities sit on a round tuner. Dragging turns the needle; a tap picks the city under it. */
-function CityDial({ index, onPreview, onCommit, onGesture }: DialProps) {
+/** The needle rests on a city. Turning or tapping selects that city and stays on this screen. */
+function CityDial({ index, onPreview, onGesture, onLaunch }: DialProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; deg: number; aim: number; moved: boolean } | null>(
-    null,
-  );
-  const aimRef = useRef(index * STEP);
-  const [live, setLive] = useState<number | null>(null);
-  const rotation = live ?? index * STEP;
+  const drag = useRef<{ x: number; y: number } | null>(null);
 
   function degAt(clientX: number, clientY: number): number {
     const rect = ref.current?.getBoundingClientRect();
@@ -42,43 +37,24 @@ function CityDial({ index, onPreview, onCommit, onGesture }: DialProps) {
     if ((event.target as HTMLElement).closest("button")) return;
     onGesture();
     event.currentTarget.setPointerCapture(event.pointerId);
-    const aim = live ?? index * STEP;
-    aimRef.current = aim;
-    drag.current = {
-      x: event.clientX,
-      y: event.clientY,
-      deg: degAt(event.clientX, event.clientY),
-      aim,
-      moved: false,
-    };
+    drag.current = { x: event.clientX, y: event.clientY };
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const state = drag.current;
     if (!state) return;
-    if (Math.hypot(event.clientX - state.x, event.clientY - state.y) > 8) state.moved = true;
-    let delta = degAt(event.clientX, event.clientY) - state.deg;
-    if (delta > 180) delta -= 360;
-    if (delta < -180) delta += 360;
-    const aim = wrap(state.aim + delta);
-    aimRef.current = aim;
-    setLive(aim);
-    onPreview(nearest(aim));
+    if (Math.hypot(event.clientX - state.x, event.clientY - state.y) <= 6) return;
+    onPreview(nearest(degAt(event.clientX, event.clientY)));
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    const state = drag.current;
-    if (!state) return;
+    if (!drag.current) return;
     drag.current = null;
-    setLive(null);
-    const picked = state.moved ? nearest(aimRef.current) : nearest(degAt(event.clientX, event.clientY));
-    onPreview(picked);
-    onCommit(picked);
+    onPreview(nearest(degAt(event.clientX, event.clientY)));
   }
 
   function onPointerCancel() {
     drag.current = null;
-    setLive(null);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -88,9 +64,6 @@ function CityDial({ index, onPreview, onCommit, onGesture }: DialProps) {
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
       onPreview((index + CITIES.length - 1) % CITIES.length);
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onCommit(index);
     }
   }
 
@@ -123,8 +96,13 @@ function CityDial({ index, onPreview, onCommit, onGesture }: DialProps) {
           );
         })}
       </svg>
-      <span className="city-needle" style={{ transform: `translateX(-50%) rotate(${rotation}deg)` }} />
-      <span className="city-hub" />
+      <span
+        className="city-needle"
+        style={{ transform: `translateX(-50%) rotate(${index * STEP}deg)` }}
+      />
+      <button type="button" className="city-launch" onClick={onLaunch}>
+        Launch
+      </button>
     </div>
   );
 }
@@ -153,43 +131,68 @@ function CityLabel({
 }
 
 type Props = {
-  current: CityId | null;
-  onChoose: (city: CityId) => void;
+  initial: CityId | null;
+  home: CityId | null;
+  onLaunch: (city: CityId) => void;
+  onSaveHome: (city: CityId) => void;
   onGesture: () => void;
 };
 
-/** Title screen. A round dial picks the city; ads sit in rows that fit the phone. */
-export function CityPicker({ current, onChoose, onGesture }: Props) {
+/** Title screen. The dial picks a city; Launch opens that city's player. */
+export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: Props) {
   const start = Math.max(
     0,
-    CITIES.findIndex((city) => city.id === current),
+    CITIES.findIndex((city) => city.id === initial),
   );
   const [index, setIndex] = useState(start);
   const city = CITIES[index] ?? CITIES[0]!;
-  const commit = (next: number) => onChoose(CITIES[next]!.id);
+  const saved = home === city.id;
+  const select = (next: number) => {
+    onGesture();
+    setIndex(next);
+  };
 
   return (
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
       <div className="city-picker-card title-card">
         <h1 className="wordmark title-wordmark text-chrome">{APP_NAME}</h1>
-        <AdSlot fluid width={320} height={34} note="Banner" />
+        <div className="ad-row ad-row-top">
+          <AdSlot fluid width={180} height={84} note="Banner" />
+          <AdSlot fluid width={180} height={84} note="Sponsor" />
+        </div>
         <div className="city-stage" role="radiogroup" aria-label="Cities">
           <div className="city-col">
             {[0, 1, 2].map((item) => (
-              <CityLabel key={item} index={item} current={index} onChoose={commit} />
+              <CityLabel key={item} index={item} current={index} onChoose={select} />
             ))}
           </div>
-          <CityDial index={index} onPreview={setIndex} onCommit={commit} onGesture={onGesture} />
+          <CityDial
+            index={index}
+            onPreview={setIndex}
+            onGesture={onGesture}
+            onLaunch={() => onLaunch(city.id)}
+          />
           <div className="city-col">
             {[3, 4, 5].map((item) => (
-              <CityLabel key={item} index={item} current={index} onChoose={commit} />
+              <CityLabel key={item} index={item} current={index} onChoose={select} />
             ))}
           </div>
         </div>
-        <p className="city-dial-caption">Turn the dial or tap a city.</p>
+        <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
+        <button
+          type="button"
+          className="home-save"
+          aria-pressed={saved}
+          onClick={() => onSaveHome(city.id)}
+        >
+          {saved ? "Home station" : "Save as home station"}
+        </button>
         <div className="ad-row">
           <AdSlot fluid width={160} height={52} note="House" />
           <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} />
+        </div>
+        <div className="ad-feature">
+          <AdSlot fluid width={320} height={104} note="Featured" />
         </div>
       </div>
     </div>

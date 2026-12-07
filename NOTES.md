@@ -12,7 +12,7 @@ The Mine button saves stations in this browser only (`midwest-dial-mine`): a nam
 
 ## Load screen and house cards
 
-Every launch opens on a title screen: the name across the top, and a round radio dial with three cities on each side. Turning the dial or tapping a city selects that city and opens the radio. The city labels are small so the screen can show the ad boxes side by side. The link progress bar stays along the bottom while stations answer. The same screen comes back from the city control in the header.
+Every launch opens on a title screen: a large MIDWEST DIAL wordmark, then a round dial with three cities on each side. Turning the dial or tapping a city only selects it. Launch, in the center of the dial, opens that city's player. Save as home station stores the selected city in `midwest-dial-home` and the dial starts on it next visit. The city labels are small so the ad boxes fit: two taller spots, two smaller spots, then one larger full-width spot. The link progress bar stays along the bottom while stations answer. The same screen comes back from the city control in the header. The player header reads MIDWEST DIAL, with the city name under it.
 
 There is no sound button. The first tap on play, the tuner, or a city unlocks audio so the browser will allow the radio to play. `/audio/intro-sting.mp3` (`INTRO_SRC` in `src/lib/app-meta.ts`) is unused; the file is not in the repo.
 
@@ -20,7 +20,7 @@ Watch, in the header, leaves the audio running and fills the screen with the vis
 
 Classifieds (`/classifieds`) is a fixed newsprint page, linked from the radio header and from the page link bar. It follows the city saved on the dial. Three rows each hold one large outlined spot (featured on the left, display on the right, spotlight on the left) and smaller outlined line ads fill the rest. Tap More or swipe to rotate the placeholder lines. Place an ad explains that pricing is TBD and does not take payment or a submission. The page does not scroll on a phone.
 
-`src/lib/sponsors.ts` holds house placeholders (no ad network, no real sponsors). Set `SPONSORS.enabled` to false and every slot goes away. Each slot is an outlined box labeled "Ad space" with its pixel size, so the layout is visible before any creative exists. On the title screen those boxes are 320×50, 300×250, and 320×100 (Tonight in the city under the needle). The radio header is 320×50, the daypart card is 320×100, and an open tab is 320×50. The visuals title mark and the link bar use smaller boxes. Slots stay in the page flow: they never cover the player and never interrupt audio. The daypart card still tunes that city's featured station (6–10a, 10a–3p, 3–7p, 7p–12a) and hides while a tab is open.
+`src/lib/sponsors.ts` holds house placeholders (no ad network, no real sponsors). Set `SPONSORS.enabled` to false and every slot goes away. Each slot is an outlined box labeled "Ad space" with its pixel size, so the layout is visible before any creative exists. On the title screen the top row is two taller boxes, the next row is two shorter boxes (Tonight follows the selected city), and a larger full-width box sits under them. The radio header is 320×50, the daypart card is 320×100, and an open tab is 320×50. The visuals title mark and the link bar use smaller boxes. Slots stay in the page flow: they never cover the player and never interrupt audio. The daypart card still tunes that city's featured station (6–10a, 10a–3p, 3–7p, 7p–12a) and hides while a tab is open.
 
 ## Icons and store kit
 

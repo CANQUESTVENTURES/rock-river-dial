@@ -21,7 +21,7 @@ import {
   stationsOn,
   type Band,
 } from "@/lib/stations";
-import { CITY_KEY, cityById, isCity, type CityId } from "@/lib/cities";
+import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import {
   isUserId,
@@ -68,6 +68,8 @@ function Home() {
   const [live, setLive] = useState<ReadonlySet<string>>(seedLive);
   const [linking, setLinking] = useState(false);
   const [city, setCity] = useState<CityId | null>(null);
+  const [home, setHome] = useState<CityId | null>(null);
+  const [pickerCity, setPickerCity] = useState<CityId | null>(null);
   const [picking, setPicking] = useState(true);
   const [watch, setWatch] = useState<"radio" | "mini" | "full">("radio");
   const [mineOpen, setMineOpen] = useState(false);
@@ -126,7 +128,11 @@ function Home() {
     setUsers(readUserStations());
     const stored = localStorage.getItem(CITY_KEY);
     const saved = isCity(stored) ? stored : null;
+    const storedHome = localStorage.getItem(HOME_KEY);
+    const savedHome = isCity(storedHome) ? storedHome : null;
     setCity(saved);
+    setHome(savedHome);
+    setPickerCity(savedHome ?? saved);
     setPicking(true);
     const cached = cachedLive();
     if (cached) {
@@ -190,6 +196,15 @@ function Home() {
     armAudio(true);
     tune(band, freq, true);
   }, [band, freq]);
+
+  function saveHome(next: CityId) {
+    setHome(next);
+    try {
+      localStorage.setItem(HOME_KEY, next);
+    } catch {
+      /* storage blocked */
+    }
+  }
 
   function chooseCity(next: CityId) {
     armAudio(powerRef.current);
@@ -361,7 +376,10 @@ function Home() {
             onSeek={onSeek}
             onStation={onStation}
             city={city ?? "rock-river"}
-            onCity={() => setPicking(true)}
+            onCity={() => {
+              setPickerCity(cityRef.current);
+              setPicking(true);
+            }}
             onMine={() => setMineOpen((open) => !open)}
             onWatch={(mode) => {
               setMineOpen(false);
@@ -401,8 +419,15 @@ function Home() {
           </div>
         ) : null}
       </div>
-      {picking ? (
-        <CityPicker current={city} onChoose={chooseCity} onGesture={() => armAudio(powerRef.current)} />
+      {ready && picking ? (
+        <CityPicker
+          key={pickerCity ?? "none"}
+          initial={pickerCity}
+          home={home}
+          onLaunch={chooseCity}
+          onSaveHome={saveHome}
+          onGesture={() => armAudio(powerRef.current)}
+        />
       ) : null}
       {!picking && watch !== "radio" ? (
         <WatchChrome

@@ -208,9 +208,9 @@ export function RadioFace({
     <section className="safe-top px-3 pt-3 pb-8">
       <div ref={cabinetRef} className="cabinet mx-auto w-full max-w-xl px-3 py-3">
         <div className="mast">
-          <div>
-            <h1 className="wordmark text-xl text-chrome">Midwest</h1>
-            <p className="eyebrow mt-1 text-cyan">{here.name}</p>
+          <div className="mast-lockup">
+            <h1 className="wordmark mast-name text-chrome">{APP_NAME}</h1>
+            <p className="mast-city">{here.name}</p>
           </div>
           <div className="header-actions">
             <button type="button" className="city-chip" onClick={onCity}>

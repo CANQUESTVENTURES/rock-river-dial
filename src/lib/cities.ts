@@ -76,3 +76,4 @@ export function cityById(id: CityId): City {
 }
 
 export const CITY_KEY = "midwest-dial-city";
+export const HOME_KEY = "midwest-dial-home";
