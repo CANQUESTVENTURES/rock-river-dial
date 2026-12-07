@@ -9,14 +9,18 @@ export type AdLink = {
 export type AdInfo = {
   name: string;
   mark: string;
+  /** Text tile in the spot. Outline placeholders omit this. */
+  tile?: boolean;
   /** Creative shown in the spot and the card. Omitted on outline placeholders. */
   logo?: { webp: string; png: string };
   description: string;
-  phone: string;
-  address: string;
-  hours: string;
-  website: AdLink;
-  social: AdLink[];
+  phone?: string;
+  address?: string;
+  hours?: string;
+  website?: AdLink;
+  social?: AdLink[];
+  /** Extra line, such as a family credit. Not a phone or a link. */
+  note?: string;
   promo?: string;
 };
 
@@ -25,6 +29,26 @@ export const CANTRELLS_LOGO = {
   webp: "/ads/cantrells-towing-logo.webp",
   png: "/ads/cantrells-towing-logo.png",
 } as const;
+
+function textAd(name: string, tag: string, extra?: Pick<AdInfo, "address" | "note">): AdInfo {
+  return { name, mark: "", tile: true, description: tag, ...extra };
+}
+
+/** Quad Cities smaller spots only. Name and tag until a logo exists. */
+export function mcCustomsAd(): AdInfo {
+  return textAd("MC Customs", "Motorcycle shop • Quad Cities");
+}
+
+export function qcTireKingAd(): AdInfo {
+  return textAd("QC Tire King", "Tires • Quad Cities");
+}
+
+export function etaTableAd(): AdInfo {
+  return textAd("ETA Table + Tap", "Bar & grill • Moline", {
+    address: "2601 52nd Ave, Moline, IL",
+    note: "From the Habaneros family",
+  });
+}
 
 export function cantrellsAd(): AdInfo {
   return {

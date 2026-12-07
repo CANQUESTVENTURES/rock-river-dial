@@ -62,7 +62,7 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
         }}
       >
         <header className="ad-info-head">
-          {info.logo ? null : (
+          {info.logo || info.tile ? null : (
             <span className="ad-info-mark" aria-hidden="true">
               {info.mark}
             </span>
@@ -74,18 +74,23 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
         </header>
         <div className="ad-info-body">
           {info.logo ? <AdLogo logo={info.logo} className="ad-info-logo" /> : null}
-          <p>{info.description}</p>
-          <p>
-            <PhoneLine phone={info.phone} />
-          </p>
-          <p>{info.address}</p>
-          <p>{info.hours}</p>
-          <p className="ad-info-links">
-            <LinkLine link={info.website} />
-            {info.social.map((link) => (
-              <LinkLine key={link.label} link={link} />
-            ))}
-          </p>
+          {info.description ? <p>{info.description}</p> : null}
+          {info.phone ? (
+            <p>
+              <PhoneLine phone={info.phone} />
+            </p>
+          ) : null}
+          {info.address ? <p>{info.address}</p> : null}
+          {info.hours ? <p>{info.hours}</p> : null}
+          {info.website || info.social?.length ? (
+            <p className="ad-info-links">
+              {info.website ? <LinkLine link={info.website} /> : null}
+              {info.social?.map((link) => (
+                <LinkLine key={link.label} link={link} />
+              ))}
+            </p>
+          ) : null}
+          {info.note ? <p>{info.note}</p> : null}
           {info.promo ? <p className="ad-info-promo">{info.promo}</p> : null}
         </div>
       </article>

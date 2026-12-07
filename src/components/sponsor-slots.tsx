@@ -51,12 +51,13 @@ export function AdSlot({ width, height, note, fluid = false, info, logo }: SlotP
         tight ? "is-tight" : "",
         fluid ? "is-fluid" : "",
         logo ? "has-logo" : "",
+        info?.tile ? "has-tile" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       style={fluid ? { width: "100%", height } : { width, height }}
       aria-haspopup="dialog"
-      aria-label={logo && info ? info.name : note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
+      aria-label={info && (logo || info.tile) ? info.name : note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
       onClick={(event) => {
         event.stopPropagation();
         if (!info) return;
@@ -65,6 +66,11 @@ export function AdSlot({ width, height, note, fluid = false, info, logo }: SlotP
     >
       {logo ? (
         <AdLogo logo={logo} />
+      ) : info?.tile ? (
+        <span className="ad-tile">
+          <span className="ad-tile-name">{info.name}</span>
+          <span className="ad-tile-tag">{info.description}</span>
+        </span>
       ) : tight ? (
         <span className="ad-slot-size">Ad space {size}</span>
       ) : (

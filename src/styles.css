@@ -1559,6 +1559,43 @@ button.ad-slot {
   border-style: solid;
 }
 
+.ad-slot.has-tile {
+  padding: 0.28rem 0.32rem;
+  background: #101628;
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--color-cyan) 48%, white);
+}
+
+.ad-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ad-tile-name,
+.ad-tile-tag {
+  max-width: 100%;
+  text-wrap: balance;
+}
+
+.ad-tile-name {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+.ad-tile-tag {
+  font-size: 0.55rem;
+  line-height: 1.15;
+  color: var(--color-steel);
+}
+
 .ad-slot.has-logo picture {
   display: block;
   flex: 1 1 auto;
