@@ -983,31 +983,37 @@
 }
 
 .city-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 7.6rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 0.25rem;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.4rem;
   min-width: 0;
-  margin-top: 0.25rem;
+  margin-top: 0.12rem;
 }
 
 .city-col {
   display: flex;
+  flex: 0 0 6.2rem;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.28rem;
+  gap: 0.14rem;
 }
 
 .city-side {
-  min-height: 1.65rem;
-  padding: 0.12rem 0.15rem;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: 0.06rem 0.16rem;
   border-radius: 0.4rem;
   border: 1px solid color-mix(in oklab, var(--color-chrome) 32%, transparent);
   background: rgb(8 12 24 / 0.92);
   color: var(--color-chrome);
   font-family: var(--font-display);
-  font-size: 0.56rem;
+  font-size: 0.5rem;
   letter-spacing: 0.01em;
   line-height: 1.05;
   text-align: center;
@@ -1021,9 +1027,12 @@
 
 .city-dial {
   position: relative;
-  width: min(100%, 7.6rem);
+  flex: 0 1 auto;
+  width: min(16rem, calc(100% - 6.6rem));
+  max-width: 16rem;
+  min-width: 0;
   aspect-ratio: 1;
-  margin: 0 auto;
+  margin: 0;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -1256,7 +1265,7 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   line-height: 1.15;
-  text-transform: none;
+  text-transform: uppercase;
 }
 
 .classifieds-banner-kicker {
@@ -2086,10 +2095,17 @@ button.ad-slot {
 }
 
 .classifieds-title {
-  font-size: 1.35rem;
+  font-size: clamp(1.02rem, 4.4vw, 1.45rem);
   line-height: 0.95;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.classifieds-gate {
+  margin: 0.35rem 0 0.15rem;
+  max-width: 22rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .classifieds-place,

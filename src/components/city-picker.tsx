@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CITIES, cityById, type CityId } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
-import { homeLines } from "@/lib/classifieds";
 import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, hungryHoboAd, powellsAd, whiteysAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
 import { radio } from "@/lib/radio-engine";
@@ -322,7 +321,6 @@ function CityLabel({
 
 type Props = {
   initial: CityId | null;
-  home: CityId | null;
   gated: boolean;
   locating: boolean;
   zipNote: string | null;
@@ -337,7 +335,6 @@ type Props = {
 /** Title screen. The dial picks a city; Launch opens that city's player. */
 export function CityPicker({
   initial,
-  home,
   gated,
   locating,
   zipNote,
@@ -364,8 +361,6 @@ export function CityPicker({
   const city = CITIES[index] ?? CITIES[0]!;
   const quad = city.id === "quad-cities";
   const featured = quad ? cantrellsAd() : adInfo(city.id, "featured");
-  const lines = home ? homeLines(home) : [];
-  const homeName = home ? cityById(home).short : "";
   const select = (next: number) => {
     onGesture();
     setIndex(next);
@@ -444,15 +439,6 @@ export function CityPicker({
     };
   }, [open]);
 
-  const banner = (
-    <>
-      <span className="classifieds-banner-kicker">Classifieds</span>
-      <span className="classifieds-banner-lines">
-        {lines.length > 0 ? `${homeName} · ${lines.map((ad) => ad.text).join(" · ")}` : "Set a home city"}
-      </span>
-    </>
-  );
-
   return (
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
       <div className="city-picker-card title-card">
@@ -473,11 +459,11 @@ export function CityPicker({
           </div>
           {gated ? (
             <button type="button" className="classifieds-banner is-dimmed" onClick={() => setOpen(true)}>
-              {banner}
+              Classifieds
             </button>
           ) : (
             <Link to="/classifieds" className="classifieds-banner">
-              {banner}
+              Classifieds
             </Link>
           )}
           <Link to="/about" className="intro-about">
@@ -487,14 +473,14 @@ export function CityPicker({
         <div className={gated ? "home-lock is-gated" : "home-lock"}>
           <div className="city-stage" role="radiogroup" aria-label="Cities">
             <div className="city-col">
-              {[0, 1, 2].map((item) => (
+              {CITIES.map((item, itemIndex) => (
                 <CityLabel
-                  key={item}
-                  index={item}
+                  key={item.id}
+                  index={itemIndex}
                   current={index}
                   onChoose={select}
                   buttonRef={(node) => {
-                    labelNodes.current[item] = node;
+                    labelNodes.current[itemIndex] = node;
                   }}
                 />
               ))}
@@ -510,19 +496,6 @@ export function CityPicker({
               onGesture={onGesture}
               onLaunch={() => onLaunch(city.id)}
             />
-            <div className="city-col">
-              {[3, 4, 5].map((item) => (
-                <CityLabel
-                  key={item}
-                  index={item}
-                  current={index}
-                  onChoose={select}
-                  buttonRef={(node) => {
-                    labelNodes.current[item] = node;
-                  }}
-                />
-              ))}
-            </div>
           </div>
           <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
           <div className="ad-row">

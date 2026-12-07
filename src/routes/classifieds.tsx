@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { CITY_KEY, CITIES, cityById, isCity, type CityId } from "@/lib/cities";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
 import { LINE_SLOTS, lineAt, premiumLine } from "@/lib/classifieds";
 import { classifiedAdInfo } from "@/lib/ad-info";
 import { useAdInfo } from "@/components/ad-info-box";
 import { SiteLinks } from "@/components/site-links";
 import { useViewportHeight } from "@/lib/use-viewport-height";
+import { locateCity } from "@/lib/zip-city";
 
 export const Route = createFileRoute("/classifieds")({
   component: Classifieds,
@@ -62,16 +63,74 @@ function Spot({
   );
 }
 
+function savedCity(): CityId | null {
+  try {
+    const home = localStorage.getItem(HOME_KEY);
+    if (isCity(home)) return home;
+    const selected = localStorage.getItem(CITY_KEY);
+    if (isCity(selected)) return selected;
+  } catch {
+    /* storage blocked */
+  }
+  return null;
+}
+
 function Classifieds() {
   useViewportHeight();
-  const [city, setCity] = useState<CityId>("rock-river");
+  const [city, setCity] = useState<CityId | null>(null);
+  const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const origin = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem(CITY_KEY);
-    if (isCity(stored)) setCity(stored);
+    const stored = savedCity();
+    if (stored) {
+      setCity(stored);
+      setReady(true);
+      return;
+    }
+    let cancelled = false;
+    let onGesture: (() => void) | null = null;
+    const stopGesture = () => {
+      if (!onGesture) return;
+      window.removeEventListener("click", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      onGesture = null;
+    };
+    const apply = (found: CityId) => {
+      try {
+        localStorage.setItem(HOME_KEY, found);
+      } catch {
+        /* storage blocked */
+      }
+      setCity(found);
+      setReady(true);
+    };
+    void locateCity().then((result) => {
+      if (cancelled) return;
+      if (result.city) {
+        apply(result.city);
+        return;
+      }
+      if (result.reason === "needs-gesture") {
+        onGesture = () => {
+          stopGesture();
+          void locateCity().then((second) => {
+            if (cancelled) return;
+            if (second.city) apply(second.city);
+            else setReady(true);
+          });
+        };
+        window.addEventListener("click", onGesture, true);
+        window.addEventListener("keydown", onGesture, true);
+      }
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+      stopGesture();
+    };
   }, []);
 
   useEffect(() => {
@@ -82,15 +141,6 @@ function Classifieds() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-
-  function choose(next: CityId) {
-    setCity(next);
-    try {
-      localStorage.setItem(CITY_KEY, next);
-    } catch {
-      /* storage blocked */
-    }
-  }
 
   function advance() {
     setTick((value) => (value + 1) % 2);
@@ -108,6 +158,28 @@ function Classifieds() {
     if (Math.abs(dx) >= 28) advance();
   }
 
+  if (!city) {
+    return (
+      <main className="classifieds">
+        <header className="classifieds-mast">
+          <div>
+            <p className="classifieds-kicker">The Midwest Dial</p>
+            <h1 className="classifieds-title">Classifieds</h1>
+          </div>
+        </header>
+        <p className="classifieds-gate">
+          {ready
+            ? "Set your home city to see that city's classifieds."
+            : "Finding your city…"}
+        </p>
+        <Link to="/" className="classifieds-place">
+          Set Home
+        </Link>
+        <SiteLinks current="/classifieds" />
+      </main>
+    );
+  }
+
   const here = cityById(city);
   const small = LINE_SLOTS.map((slot) => ({
     ...slot,
@@ -119,31 +191,19 @@ function Classifieds() {
       <header className="classifieds-mast">
         <div>
           <p className="classifieds-kicker">The Midwest Dial</p>
-          <h1 className="classifieds-title">Classifieds</h1>
+          <h1 className="classifieds-title">{here.name} Classifieds</h1>
         </div>
         <button type="button" className="classifieds-place" onClick={() => setOpen(true)}>
           Place an ad
         </button>
       </header>
       <p className="classifieds-edition">
-        {here.name} edition
+        This city’s edition
         <button type="button" className="classifieds-more" onClick={advance}>
           More
         </button>
       </p>
       <SiteLinks current="/classifieds" />
-      <div className="classifieds-cities" role="group" aria-label="City edition">
-        {CITIES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={item.id === city}
-            onClick={() => choose(item.id)}
-          >
-            {item.short}
-          </button>
-        ))}
-      </div>
       <div
         className="classifieds-board"
         onPointerDown={onPointerDown}

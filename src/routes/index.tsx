@@ -550,7 +550,6 @@ function Home() {
         <CityPicker
           key={pickerCity ?? "none"}
           initial={pickerCity}
-          home={home}
           gated={gate}
           locating={locating}
           zipNote={zipNote}
