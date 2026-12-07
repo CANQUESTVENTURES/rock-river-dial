@@ -471,33 +471,35 @@ export function CityPicker({
           </Link>
         </div>
         <div className={gated ? "home-lock is-gated" : "home-lock"}>
-          <div className="city-stage" role="radiogroup" aria-label="Cities">
-            <div className="city-col">
-              {CITIES.map((item, itemIndex) => (
-                <CityLabel
-                  key={item.id}
-                  index={itemIndex}
-                  current={index}
-                  onChoose={select}
-                  buttonRef={(node) => {
-                    labelNodes.current[itemIndex] = node;
-                  }}
-                />
-              ))}
-            </div>
-            <CityDial
-              index={index}
-              angles={angles}
-              locked={gated}
-              dialRef={(node) => {
-                dialNode.current = node;
-              }}
-              onPreview={setIndex}
-              onGesture={onGesture}
-              onLaunch={() => onLaunch(city.id)}
-            />
-          </div>
           <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
+          <div className="city-frame">
+            <div className="city-stage" role="radiogroup" aria-label="Cities">
+              <div className="city-col">
+                {CITIES.map((item, itemIndex) => (
+                  <CityLabel
+                    key={item.id}
+                    index={itemIndex}
+                    current={index}
+                    onChoose={select}
+                    buttonRef={(node) => {
+                      labelNodes.current[itemIndex] = node;
+                    }}
+                  />
+                ))}
+              </div>
+              <CityDial
+                index={index}
+                angles={angles}
+                locked={gated}
+                dialRef={(node) => {
+                  dialNode.current = node;
+                }}
+                onPreview={setIndex}
+                onGesture={onGesture}
+                onLaunch={() => onLaunch(city.id)}
+              />
+            </div>
+          </div>
           <div className="ad-row">
             {quad ? (
               <AdSlot fluid width={160} height={76} info={whiteysAd()} />
@@ -513,7 +515,7 @@ export function CityPicker({
           <div className="ad-feature">
             <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
           </div>
-          <div className="ad-row ad-row-top">
+          <div className="ad-row ad-row-bottom">
             {quad ? (
               <>
                 <AdSlot fluid width={120} height={72} info={franksPizzaAd()} />
