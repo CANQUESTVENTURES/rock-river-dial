@@ -81,6 +81,14 @@ function textAd(
 }
 
 /** Quad Cities player header. */
+export function openHeaderSpot(): AdInfo {
+  return {
+    name: "Ad space",
+    mark: "AD",
+    description: "Open spot on the Quad Cities player.",
+  };
+}
+
 export function mcCustomsAd(): AdInfo {
   return {
     ...textAd("MC Customs", "Motorcycle shop • Carbon Cliff", {

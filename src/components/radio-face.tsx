@@ -14,7 +14,7 @@ import {
 import { cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { AdSlot, DaypartCard, TabSponsor, TitleMark } from "@/components/sponsor-slots";
-import { maidRiteAd, mcCustomsAd } from "@/lib/ad-info";
+import { maidRiteAd, mcCustomsAd, openHeaderSpot } from "@/lib/ad-info";
 import type { TapeAct } from "@/lib/acts";
 import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
@@ -266,11 +266,13 @@ export function RadioFace({
           </div>
         </div>
         {!searching ? (
-          <div className="ad-row">
+          <div className={city === "quad-cities" ? "ad-row is-header-tiles" : "ad-row"}>
             {city === "quad-cities" ? (
               <>
-                <AdSlot fluid width={160} height={44} info={maidRiteAd()} />
-                <AdSlot fluid width={160} height={44} info={mcCustomsAd()} />
+                <AdSlot fluid width={80} height={56} info={maidRiteAd()} />
+                <AdSlot fluid width={80} height={56} info={mcCustomsAd()} />
+                <AdSlot fluid width={80} height={56} info={openHeaderSpot()} />
+                <AdSlot fluid width={80} height={56} info={openHeaderSpot()} />
               </>
             ) : (
               <>

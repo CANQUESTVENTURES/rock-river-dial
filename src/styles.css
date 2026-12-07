@@ -1544,6 +1544,27 @@ button.classifieds-banner {
   flex: 1.75 1 0;
 }
 
+.ad-row.is-header-tiles {
+  gap: 0.28rem;
+}
+
+.ad-row.is-header-tiles > .ad-slot {
+  flex: 1 1 0;
+  width: 0 !important;
+  min-width: 0;
+  max-width: 6.75rem;
+  padding: 0.1rem 0.16rem;
+}
+
+.ad-row.is-header-tiles .ad-slot-kicker {
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+}
+
+.ad-row.is-header-tiles .ad-slot-size {
+  font-size: 0.58rem;
+}
+
 .ad-row .ad-slot {
   margin: 0;
 }
