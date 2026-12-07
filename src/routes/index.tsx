@@ -485,7 +485,7 @@ function Home() {
         />
       ) : null}
       {!picking && watch === "radio" ? (
-        <Link to="/about" search={{ panel: "about", topic: "" }} className="about-corner">
+        <Link to="/about" className="about-corner">
           About
         </Link>
       ) : null}

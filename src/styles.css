@@ -1748,23 +1748,23 @@ button.ad-slot {
   max-height: var(--app-h, 100dvh);
   margin: 0 auto;
   overflow: hidden;
-  padding: 0.7rem 0.85rem calc(0.5rem + env(safe-area-inset-bottom));
+  padding: 0.55rem 0.85rem calc(0.4rem + env(safe-area-inset-bottom));
 }
 
 .about-page h1 {
-  margin: 0.15rem 0 0;
-  font-size: 1.15rem;
+  margin: 0.1rem 0 0;
+  font-size: 1.05rem;
 }
 
 .about-page h2 {
-  margin: 0.45rem 0 0;
-  font-size: 0.82rem;
+  margin: 0.32rem 0 0;
+  font-size: 0.78rem;
 }
 
 .about-page p {
-  margin-top: 0.28rem;
-  font-size: 0.78rem;
-  line-height: 1.3;
+  margin-top: 0.16rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 .about-back,
@@ -1772,38 +1772,10 @@ button.ad-slot {
   margin: 0;
 }
 
-.about-tabs {
-  display: flex;
-  gap: 0.3rem;
-  margin-top: 0.35rem;
-}
-
-.about-tab {
-  min-height: 1.7rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--color-chrome) 35%, transparent);
-  background: transparent;
-  color: var(--color-chrome);
-  font-family: var(--font-display);
-  font-size: 0.62rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.about-tab[aria-selected="true"] {
-  border-color: var(--color-cyan);
-  color: var(--color-magenta-hot);
-}
-
-.about-panel {
+.about-body {
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
-}
-
-.about-panel h2 {
-  margin-top: 0.35rem;
 }
 
 .about-inline {
@@ -1822,8 +1794,8 @@ button.ad-slot {
 .about-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.28rem 0.4rem;
-  margin-top: 0.35rem;
+  gap: 0.2rem 0.4rem;
+  margin-top: 0.22rem;
 }
 
 .about-form label {
@@ -1856,7 +1828,7 @@ button.ad-slot {
 }
 
 .about-form textarea {
-  min-height: 2.4rem;
+  min-height: 2rem;
   resize: none;
 }
 
@@ -1883,7 +1855,7 @@ button.ad-slot {
 
 .legal.about-page .link-bar {
   margin-top: auto;
-  padding-top: 0.45rem;
+  padding-top: 0.3rem;
 }
 
 .link-bar {

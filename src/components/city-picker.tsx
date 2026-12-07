@@ -271,7 +271,7 @@ export function CityPicker({
               {lines.length > 0 ? `${homeName} · ${lines.map((ad) => ad.text).join(" · ")}` : "Set a home city"}
             </span>
           </Link>
-          <Link to="/about" search={{ panel: "about", topic: "" }} className="intro-about">
+          <Link to="/about" className="intro-about">
             About
           </Link>
         </div>
