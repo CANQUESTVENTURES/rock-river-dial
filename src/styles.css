@@ -1376,6 +1376,10 @@
   margin: 0;
 }
 
+.ad-row.is-lead > .ad-slot.is-billboard {
+  flex: 1.75 1 0;
+}
+
 .ad-row .ad-slot {
   margin: 0;
 }

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CITIES, cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { homeLines } from "@/lib/classifieds";
-import { adInfo, cantrellsAd, habanerosAd, mcCustomsAd, qcTireKingAd, whiteysAd } from "@/lib/ad-info";
+import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, mcCustomsAd, qcTireKingAd, whiteysAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
 
 function wrap(deg: number): number {
@@ -353,9 +353,17 @@ export function CityPicker({
             </button>
           </div>
         )}
-        <div className="ad-row">
-          <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
-          <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
+        <div className={quadSmall ? "ad-row is-lead" : "ad-row"}>
+          {quadSmall ? (
+            <AdSlot fluid largeTile width={220} height={88} info={whiteysAd()} />
+          ) : (
+            <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
+          )}
+          {quadSmall ? (
+            <AdSlot fluid width={120} height={88} info={franksPizzaAd()} />
+          ) : (
+            <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
+          )}
         </div>
         <div className="ad-feature">
           <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
@@ -365,11 +373,6 @@ export function CityPicker({
           <AdSlot fluid width={120} height={84} note="Sponsor" info={quadSmall?.sponsor ?? adInfo(city.id, "sponsor")} />
           <AdSlot fluid width={120} height={84} note="Local" info={quadSmall?.local ?? adInfo(city.id, "local")} />
         </div>
-        {quadSmall ? (
-          <div className="ad-feature">
-            <AdSlot fluid largeTile width={320} height={80} info={whiteysAd()} />
-          </div>
-        ) : null}
       </div>
     </div>
   );

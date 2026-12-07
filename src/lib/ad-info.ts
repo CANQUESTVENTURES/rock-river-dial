@@ -55,6 +55,13 @@ export function habanerosAd(): AdInfo {
   });
 }
 
+export function franksPizzaAd(): AdInfo {
+  return textAd("Frank's Pizza", "Pizza • Silvis", {
+    address: "711 1st Ave, Silvis, IL 61282",
+    phone: "(309) 755-0625",
+  });
+}
+
 export function whiteysAd(): AdInfo {
   return textAd("Whitey's Ice Cream", "The Best in the Midwest • Quad Cities since 1933", {
     address: "9 Quad Cities locations",
