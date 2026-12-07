@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CITIES, type CityId } from "@/lib/cities";
+import { CITIES, PICKER, WEB_ARCHIVE_ID, cityById, type CityId, type PickerId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, hungryHoboAd, powellsAd, whiteysAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
@@ -95,7 +95,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
 
   function sweep(from: number, to: number) {
     const list = anglesRef.current;
-    if (list.length !== CITIES.length) return;
+    if (list.length !== PICKER.length) return;
     let delta = to - from;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
@@ -118,7 +118,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
 
   function settle(clientX: number, clientY: number) {
     const list = anglesRef.current;
-    if (list.length !== CITIES.length) return;
+    if (list.length !== PICKER.length) return;
     const angle = degAt(clientX, clientY);
     const state = drag.current;
     if (state) sweep(state.last, angle);
@@ -183,7 +183,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
 
   function onPointerCancel() {
     const state = drag.current;
-    if (state?.moved && anglesRef.current.length === CITIES.length) {
+    if (state?.moved && anglesRef.current.length === PICKER.length) {
       const hit = nearest(state.last, anglesRef.current);
       if (hit !== indexRef.current) {
         indexRef.current = hit;
@@ -210,7 +210,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (lockedRef.current || anglesRef.current.length !== CITIES.length) return;
+    if (lockedRef.current || anglesRef.current.length !== PICKER.length) return;
     let direction: 1 | -1 | null = null;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") direction = 1;
     else if (event.key === "ArrowLeft" || event.key === "ArrowUp") direction = -1;
@@ -229,7 +229,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
     if (!node) return;
     let pending = 0;
     const onWheel = (event: WheelEvent) => {
-      if (lockedRef.current || anglesRef.current.length !== CITIES.length) return;
+      if (lockedRef.current || anglesRef.current.length !== PICKER.length) return;
       event.preventDefault();
       pending += event.deltaY || event.deltaX;
       if (Math.abs(pending) < 28) return;
@@ -247,13 +247,13 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
   }, [onGesture]);
 
   const shown = turn ?? angles[index] ?? 0;
-  const cityName = CITIES[index]?.name ?? "";
+  const cityName = PICKER[index]?.name ?? "";
 
   return (
     <div
       ref={setRef}
       className="city-dial"
-      data-city={CITIES[index]?.id ?? ""}
+      data-city={PICKER[index]?.id ?? ""}
       data-turning={turn === null ? "false" : "true"}
       aria-label="City dial"
       aria-valuetext={cityName}
@@ -304,7 +304,7 @@ function CityLabel({
   onChoose: (index: number) => void;
   buttonRef: (node: HTMLButtonElement | null) => void;
 }) {
-  const city = CITIES[index]!;
+  const city = PICKER[index]!;
   return (
     <button
       ref={buttonRef}
@@ -320,13 +320,15 @@ function CityLabel({
 }
 
 type Props = {
-  initial: CityId | null;
+  initial: PickerId | null;
+  /** Ads stay with this city while Web Archive is selected. */
+  sponsorCity: CityId | null;
   gated: boolean;
   locating: boolean;
   zipNote: string | null;
   toast: string | null;
   homeStamp: number;
-  onLaunch: (city: CityId) => void;
+  onLaunch: (id: PickerId) => void;
   onZip: (zip: string) => void;
   onLocate: () => void;
   onGesture: () => void;
@@ -335,6 +337,7 @@ type Props = {
 /** Title screen. The dial picks a city; Launch opens that city's player. */
 export function CityPicker({
   initial,
+  sponsorCity,
   gated,
   locating,
   zipNote,
@@ -347,7 +350,7 @@ export function CityPicker({
 }: Props) {
   const start = Math.max(
     0,
-    CITIES.findIndex((city) => city.id === initial),
+    PICKER.findIndex((entry) => entry.id === initial),
   );
   const [index, setIndex] = useState(start);
   const [angles, setAngles] = useState<number[]>([]);
@@ -355,10 +358,15 @@ export function CityPicker({
   const [zip, setZip] = useState("");
   const [boxStyle, setBoxStyle] = useState<{ top: number; left: number; width: number } | null>(null);
   const dialNode = useRef<HTMLDivElement | null>(null);
-  const labelNodes = useRef<(HTMLButtonElement | null)[]>(CITIES.map(() => null));
+  const labelNodes = useRef<(HTMLButtonElement | null)[]>(PICKER.map(() => null));
   const homeBtn = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const city = CITIES[index] ?? CITIES[0]!;
+  const entry = PICKER[index] ?? PICKER[0]!;
+  const [sponsorId, setSponsorId] = useState<CityId>(
+    initial && initial !== WEB_ARCHIVE_ID ? initial : (sponsorCity ?? CITIES[0]!.id),
+  );
+  if (entry.id !== WEB_ARCHIVE_ID && sponsorId !== entry.id) setSponsorId(entry.id);
+  const city = cityById(sponsorId);
   const quad = city.id === "quad-cities";
   const featured = quad ? cantrellsAd() : adInfo(city.id, "featured");
   const select = (next: number) => {
@@ -373,7 +381,7 @@ export function CityPicker({
       const box = dial.getBoundingClientRect();
       const cx = box.left + box.width / 2;
       const cy = box.top + box.height / 2;
-      const next = CITIES.map((_, item) => {
+      const next = PICKER.map((_, item) => {
         const label = labelNodes.current[item];
         if (!label) return 0;
         const rect = label.getBoundingClientRect();
@@ -473,9 +481,20 @@ export function CityPicker({
         <div className={gated ? "home-lock is-gated" : "home-lock"}>
           <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
           <div className="city-frame">
+            <div className="city-maps" aria-hidden="true">
+              {CITIES.map((item) => (
+                <img
+                  key={item.id}
+                  className={item.id === entry.id ? "city-map is-on" : "city-map"}
+                  src={`/maps/${item.id}.svg`}
+                  alt=""
+                  draggable={false}
+                />
+              ))}
+            </div>
             <div className="city-stage" role="radiogroup" aria-label="Cities">
               <div className="city-col">
-                {CITIES.map((item, itemIndex) => (
+                {PICKER.map((item, itemIndex) => (
                   <CityLabel
                     key={item.id}
                     index={itemIndex}
@@ -496,7 +515,7 @@ export function CityPicker({
                 }}
                 onPreview={setIndex}
                 onGesture={onGesture}
-                onLaunch={() => onLaunch(city.id)}
+                onLaunch={() => onLaunch(entry.id)}
               />
             </div>
           </div>

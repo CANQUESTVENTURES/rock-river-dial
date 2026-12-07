@@ -65,7 +65,21 @@ export const CITIES: City[] = [
   },
 ];
 
+CITIES.sort((a, b) => a.name.localeCompare(b.name, "en"));
+
 const BY_ID = new Map(CITIES.map((city) => [city.id, city]));
+
+export const WEB_ARCHIVE_ID = "web-archive" as const;
+
+export type PickerId = CityId | typeof WEB_ARCHIVE_ID;
+
+export type PickerEntry = { id: PickerId; name: string };
+
+/** Cities A–Z, then Web Archive. The dial stops follow this order. */
+export const PICKER: PickerEntry[] = [
+  ...CITIES.map((city) => ({ id: city.id, name: city.name })),
+  { id: WEB_ARCHIVE_ID, name: "Web Archive" },
+];
 
 export function isCity(value: string | null | undefined): value is CityId {
   return Boolean(value && BY_ID.has(value as CityId));

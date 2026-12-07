@@ -3773,21 +3773,47 @@ export function bandLimits(band: Band): { min: number; max: number; step: number
     : { min: AM_MIN, max: AM_MAX, step: 10 };
 }
 
+/** Internet, archive, and other categories that are not a city's own dial. */
+export const WEB_CATEGORIES: CategoryId[] = ["world", "pods", "jam", "archive", "scripture"];
+
+export type Library = "city" | "web";
+
+export function isWebCategory(category: CategoryId): boolean {
+  return WEB_CATEGORIES.includes(category);
+}
+
+/** A station that belongs on the Web Archive list, including a city station that also sits in one of those categories. */
+export function isWebStation(station: Station): boolean {
+  return !station.market || station.categories.some(isWebCategory);
+}
+
+/** A station that belongs on a city's own list: its market, and a news, music, or sports category. */
+export function isCityStation(station: Station, city: CityId): boolean {
+  return station.market === city && station.categories.some((category) => !isWebCategory(category));
+}
+
 export function stationsOn(band: Band, city: CityId): Station[] {
   return STATIONS.filter((s) => s.band === band && !s.web && s.market === city).sort(
     (a, b) => a.freq - b.freq,
   );
 }
 
-export function stationsIn(category: CategoryId, city: CityId): Station[] {
-  return STATIONS.filter(
-    (s) => s.categories.includes(category) && (!s.market || s.market === city),
-  );
+export function stationsIn(category: CategoryId, city: CityId, library: Library = "city"): Station[] {
+  if (library === "web") {
+    return STATIONS.filter((s) => {
+      if (!s.categories.includes(category)) return false;
+      if (isWebCategory(category)) return true;
+      return !s.market;
+    });
+  }
+  if (isWebCategory(category)) return [];
+  return STATIONS.filter((s) => s.categories.includes(category) && s.market === city);
 }
 
-/** Shared stations plus the chosen city's own stations. */
-export function stationsFor(city: CityId): Station[] {
-  return STATIONS.filter((s) => !s.market || s.market === city);
+/** The chosen city's own stations, or the Web Archive set. */
+export function stationsFor(city: CityId, library: Library = "city"): Station[] {
+  if (library === "web") return STATIONS.filter(isWebStation);
+  return STATIONS.filter((s) => isCityStation(s, city));
 }
 
 export function stationById(id: string): Station | undefined {

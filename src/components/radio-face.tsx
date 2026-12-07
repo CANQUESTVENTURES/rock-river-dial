@@ -9,6 +9,7 @@ import {
   stationsOn,
   type Band,
   type CategoryId,
+  type Library,
   type Station,
 } from "@/lib/stations";
 import { cityById, type CityId } from "@/lib/cities";
@@ -56,6 +57,7 @@ type Props = {
   onSeek: (direction: -1 | 1) => void;
   onStation: (id: string, pick?: ShowPick) => void;
   city: CityId;
+  library: Library;
   onCity: () => void;
   onMine: () => void;
   onVisualize: () => void;
@@ -84,6 +86,7 @@ export function RadioFace({
   onSeek,
   onStation,
   city,
+  library,
   onCity,
   onMine,
   onVisualize,
@@ -195,20 +198,20 @@ export function RadioFace({
 
   const onDial = stationsOn(band, city).filter((item) => live.has(item.id));
   const categories = CATEGORIES.filter((category) =>
-    stationsIn(category.id, city).some((item) => live.has(item.id)),
+    stationsIn(category.id, city, library).some((item) => live.has(item.id)),
   );
   const searchable = useMemo(
     () => [
-      ...stationsFor(city).filter((item) => live.has(item.id)),
-      ...extras.filter((item) => item.market === city),
+      ...stationsFor(city, library).filter((item) => live.has(item.id)),
+      ...extras.filter((item) => library === "city" && item.market === city),
     ],
-    [live, city, extras],
+    [live, city, library, extras],
   );
   const hits = useMemo(() => searchAll(query, searchable, heard), [query, searchable, heard]);
   const suggestions = useMemo(() => suggestGenres(query, searchable), [query, searchable]);
   const groups = useMemo(
-    () => (genre ? genreResults(genre, searchable, city) : []),
-    [genre, searchable, city],
+    () => (genre ? genreResults(genre, searchable, city, library) : []),
+    [genre, searchable, city, library],
   );
   const airStatus = power ? STATUS_LABEL[status] : "Tap power";
   const here = cityById(city);
@@ -225,7 +228,7 @@ export function RadioFace({
         <div className="mast">
           <div className="mast-lockup">
             <h1 className="wordmark mast-name text-chrome">{APP_NAME}</h1>
-            <p className="mast-city">{here.name}</p>
+            <p className="mast-city">{library === "web" ? "Web Archive" : here.name}</p>
           </div>
           <div className="header-actions">
             <button type="button" className="city-chip" onClick={onCity}>
@@ -308,7 +311,9 @@ export function RadioFace({
             <p className="mt-1 truncate text-sm text-steel">{meta}</p>
             <p className="detail-line mt-1 line-clamp-2 text-xs leading-snug text-cyan-deep">
               {station?.detail ??
-                `Local stations for ${here.name}. Jam, archive, scripture, and internet stations are shared.`}
+                (library === "web"
+                  ? "Web Archive. Internet stations, shows, and texts."
+                  : `Local stations for ${here.name}.`)}
             </p>
           </div>
         </div>
@@ -429,6 +434,7 @@ export function RadioFace({
               key={open}
               category={open}
               city={city}
+              library={library}
               live={live}
               playingId={power ? (station?.id ?? null) : null}
               heard={heard}

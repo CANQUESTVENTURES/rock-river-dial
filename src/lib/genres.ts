@@ -201,16 +201,24 @@ export function genreResults(
   id: GenreId,
   stations: readonly Station[],
   city: CityId,
+  library: "city" | "web" = "city",
 ): GenreGroup[] {
   const match = stations.filter((station) => hasGenre(station, id));
   const byName = (a: Station, b: Station) => a.name.localeCompare(b.name);
+  const acts = match.filter((s) => s.tape).sort(byName);
+  if (library === "web") {
+    const rest = match.filter((s) => !s.tape).sort(byName);
+    return [
+      { key: "more" as const, label: "Web Archive", stations: rest },
+      { key: "acts" as const, label: "Shows and texts", stations: acts },
+    ].filter((group) => group.stations.length > 0);
+  }
   const local = match
     .filter((s) => s.market === city && !s.tape)
     .sort((a, b) => a.freq - b.freq || byName(a, b));
   const rest = match
     .filter((s) => !s.market && !s.tape)
     .sort((a, b) => Number(Boolean(a.web)) - Number(Boolean(b.web)) || byName(a, b));
-  const acts = match.filter((s) => s.tape).sort(byName);
   return [
     { key: "local" as const, label: `Local · ${cityById(city).localLabel}`, stations: local },
     { key: "more" as const, label: "More stations", stations: rest },

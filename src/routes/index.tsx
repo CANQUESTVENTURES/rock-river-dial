@@ -17,11 +17,13 @@ import {
   formatFreq,
   matchStation,
   quantizeFreq,
+  isWebStation,
   stationById,
   stationsOn,
   type Band,
+  type Library,
 } from "@/lib/stations";
-import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
+import { CITY_KEY, HOME_KEY, WEB_ARCHIVE_ID, cityById, isCity, type CityId, type PickerId } from "@/lib/cities";
 import { cityFromZip, geoPermission, locateCity, type LocateResult } from "@/lib/zip-city";
 import { APP_NAME } from "@/lib/app-meta";
 import {
@@ -70,7 +72,8 @@ function Home() {
   const [linking, setLinking] = useState(false);
   const [city, setCity] = useState<CityId | null>(null);
   const [home, setHome] = useState<CityId | null>(null);
-  const [pickerCity, setPickerCity] = useState<CityId | null>(null);
+  const [pickerCity, setPickerCity] = useState<PickerId | null>(null);
+  const [library, setLibrary] = useState<Library>("city");
   const [gate, setGate] = useState(false);
   const [locating, setLocating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -82,6 +85,7 @@ function Home() {
   const [mineOpen, setMineOpen] = useState(false);
   const [users, setUsers] = useState<UserStation[]>([]);
   const cityRef = useRef<CityId>("rock-river");
+  const libraryRef = useRef<Library>("city");
   const locateGen = useRef(0);
   const stopGesture = useRef<() => void>(() => {});
   const usersRef = useRef<UserStation[]>([]);
@@ -94,7 +98,8 @@ function Home() {
   const webStation = webId ? stationById(webId) : undefined;
   const userHit = webId && isUserId(webId) ? users.find((item) => item.id === webId) : undefined;
   const station = userHit ? toStation(userHit) : (webStation ?? dialStation);
-  cityRef.current = city ?? "rock-river";
+  cityRef.current = city ?? home ?? "rock-river";
+  libraryRef.current = library;
   usersRef.current = users;
   const polled = useNowPlaying(power && station ? station.id : null);
   // A picked show already knows its own title; the cue lookup only has to cover live stations.
@@ -249,6 +254,7 @@ function Home() {
   }
 
   function tune(nextBand: Band, nextFreq: number, engage: boolean) {
+    if (libraryRef.current === "web") return;
     setWebId(null);
     const q = quantizeFreq(nextBand, nextFreq);
     memory.current[nextBand] = q;
@@ -330,8 +336,25 @@ function Home() {
     setPickerCity(found);
   }
 
-  function chooseCity(next: CityId) {
+  function chooseCity(next: PickerId) {
     armAudio(powerRef.current);
+    if (next === WEB_ARCHIVE_ID) {
+      libraryRef.current = "web";
+      setLibrary("web");
+      setPicking(false);
+      setWatch("radio");
+      if (station && !isWebStation(station)) {
+        powerRef.current = false;
+        lockRef.current = null;
+        setWebId(null);
+        setPower(false);
+        radio.stop();
+      }
+      return;
+    }
+    const leavingWeb = libraryRef.current === "web";
+    libraryRef.current = "city";
+    setLibrary("city");
     const same = city === next;
     cityRef.current = next;
     setCity(next);
@@ -342,7 +365,7 @@ function Home() {
     } catch {
       /* storage blocked */
     }
-    if (same) return;
+    if (same && !leavingWeb) return;
     const anchor = cityById(next).anchor;
     memory.current.fm = anchor.fm;
     memory.current.am = anchor.am;
@@ -424,6 +447,7 @@ function Home() {
   }
 
   function onSeek(direction: -1 | 1) {
+    if (libraryRef.current === "web") return;
     const ordered = stationsOn(band, cityRef.current).filter((item) =>
       liveRef.current.has(item.id),
     );
@@ -495,15 +519,17 @@ function Home() {
             }}
             onFreq={(next, dragging) => {
               armAudio(powerRef.current);
+              if (libraryRef.current === "web") return;
               tune(band, next, false);
               if (!dragging && powerRef.current && !matchStation(band, next, cityRef.current))
                 radio.seek(band);
             }}
             onSeek={onSeek}
             onStation={onStation}
-            city={city ?? "rock-river"}
+            city={city ?? home ?? "rock-river"}
+            library={library}
             onCity={() => {
-              setPickerCity(cityRef.current);
+              setPickerCity(libraryRef.current === "web" ? WEB_ARCHIVE_ID : cityRef.current);
               setPicking(true);
             }}
             onMine={() => setMineOpen((open) => !open)}
@@ -550,6 +576,7 @@ function Home() {
         <CityPicker
           key={pickerCity ?? "none"}
           initial={pickerCity}
+          sponsorCity={city ?? home}
           gated={gate}
           locating={locating}
           zipNote={zipNote}

@@ -1008,9 +1008,41 @@ body:has(.link-dock) .city-picker {
     inset 0 0 0 1px rgb(255 61 190 / 0.16),
     0 0 16px rgb(61 231 255 / 0.08);
   container-type: size;
+  position: relative;
+  overflow: hidden;
+}
+
+.city-maps {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.city-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.city-map.is-on {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-map {
+    transition: none;
+  }
 }
 
 .city-stage {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1801,6 +1833,16 @@ button.ad-slot {
 .ad-slot.has-logo.is-black {
   background: #000;
   border-color: #1c1c1c;
+}
+
+.title-card .ad-row .ad-slot,
+.title-card .ad-feature .ad-slot {
+  border: 1px solid var(--color-magenta);
+  border-radius: 0.95rem;
+}
+
+.title-card .ad-row-bottom .ad-slot {
+  border-color: var(--color-cyan);
 }
 
 .ad-slot.has-tile {

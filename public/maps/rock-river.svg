@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <!-- Decorative schematic of real waterways and main roads. Not a guide. -->
+  <g><path d="M510.8 60.8 C508.2 70.4 501.6 97.9 495 118.5 C488.4 139.1 481.8 163.9 471.2 184.5 C460.7 205.1 436.2 223 431.7 242.2 C427.2 261.5 439 280.7 444.3 300 C449.6 319.3 464.1 341.3 463.3 357.8 C462.5 374.3 450.2 385.4 439.6 399 C429.1 412.6 409.2 427 400 439.4 C390.8 451.8 397.4 462.2 384.2 473.3 C371 484.4 347.3 495.2 320.9 506.2 C294.5 517.2 241.7 533.7 225.9 539.2" stroke="#3de7ff" stroke-width="5" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M99.3 386.6 C160 388.7 363.1 394.9 463.3 399 C563.5 403.1 661.1 409.3 700.7 411.4" stroke="#e8eef8" stroke-width="1.8" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 460.9 C173.2 462.3 294.5 466.8 384.2 469.1 C473.9 471.4 621.5 473.9 669 474.9" stroke="#e8eef8" stroke-width="1.6" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305 333 C306.3 346.8 315.6 385.3 313 415.5 C310.4 445.8 293.2 498 289.2 514.5" stroke="#e8eef8" stroke-width="1.15" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M542.4 316.5 C539.8 333 534.5 385.3 526.6 415.5 C518.7 445.8 500.3 484.3 495 498" stroke="#e8eef8" stroke-width="1.15" stroke-opacity="0.38" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g><path d="M194.3 85.5 C273.4 66.3 526.6 38.8 605.7 69 C684.8 99.3 663.7 198.3 669 267 C674.3 335.8 679.6 434.8 637.4 481.5 C595.2 528.3 500.2 539.3 415.8 547.5 C331.4 555.8 183.8 561.3 131 531 C78.3 500.8 99.3 423.8 99.3 366 C99.3 308.3 115.2 231.3 131 184.5 C146.8 137.8 115.2 104.8 194.3 85.5 Z" stroke="#ff3dbe" stroke-width="1.5" stroke-opacity="0.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
