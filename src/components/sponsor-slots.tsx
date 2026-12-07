@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { daypartAt, featuredStationId, SPONSORS } from "@/lib/sponsors";
 import { stationById, type CategoryId } from "@/lib/stations";
 import type { CityId } from "@/lib/cities";
+import type { AdInfo } from "@/lib/ad-info";
+import { adInfo } from "@/lib/ad-info";
+import { AdLogo, useAdInfo } from "@/components/ad-info-box";
 
 type SlotProps = {
   width: number;
@@ -10,11 +13,16 @@ type SlotProps = {
   note?: string;
   /** Fill the row cell and label the measured size. */
   fluid?: boolean;
+  /** Opens this card in place. The spot itself does not navigate. */
+  info?: AdInfo;
+  /** Replaces the outline label. Kept at the slot size with object-fit contain. */
+  logo?: { webp: string; png: string };
 };
 
 /** Outlined house placeholder. The label is the slot's real pixel size. */
-export function AdSlot({ width, height, note, fluid = false }: SlotProps) {
-  const ref = useRef<HTMLSpanElement>(null);
+export function AdSlot({ width, height, note, fluid = false, info, logo }: SlotProps) {
+  const open = useAdInfo();
+  const ref = useRef<HTMLButtonElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
     if (!fluid) return;
@@ -35,14 +43,29 @@ export function AdSlot({ width, height, note, fluid = false }: SlotProps) {
   const size = `${w}×${h}`;
   const tight = h <= 40;
   return (
-    <span
+    <button
       ref={ref}
-      className={tight ? "ad-slot is-tight is-fluid" : fluid ? "ad-slot is-fluid" : "ad-slot"}
+      type="button"
+      className={[
+        "ad-slot",
+        tight ? "is-tight" : "",
+        fluid ? "is-fluid" : "",
+        logo ? "has-logo" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={fluid ? { width: "100%", height } : { width, height }}
-      role="img"
-      aria-label={note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
+      aria-haspopup="dialog"
+      aria-label={logo && info ? info.name : note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (!info) return;
+        open(info, event.currentTarget.getBoundingClientRect());
+      }}
     >
-      {tight ? (
+      {logo ? (
+        <AdLogo logo={logo} />
+      ) : tight ? (
         <span className="ad-slot-size">Ad space {size}</span>
       ) : (
         <>
@@ -51,7 +74,7 @@ export function AdSlot({ width, height, note, fluid = false }: SlotProps) {
           {note && height >= 80 ? <span className="ad-slot-note">{note}</span> : null}
         </>
       )}
-    </span>
+    </button>
   );
 }
 
@@ -62,27 +85,24 @@ const MARK = {
   link: [240, 32],
 } as const;
 
-export function TitleMark({ place = "header" }: { place?: keyof typeof MARK }) {
+export function TitleMark({ place = "header", city }: { place?: keyof typeof MARK; city: CityId }) {
   const [width, height] = MARK[place];
-  return <AdSlot width={width} height={height} fluid={place === "header"} />;
+  const slot = place === "link" ? "link" : place === "watch" || place === "mini" ? "visual" : "header";
+  return <AdSlot width={width} height={height} fluid={place === "header" || place === "link"} info={adInfo(city, slot)} />;
 }
 
-export function DaypartCard({ city, onTune }: { city: CityId; onTune: (id: string) => void }) {
+export function DaypartCard({ city }: { city: CityId }) {
   if (!SPONSORS.enabled) return null;
   const part = daypartAt();
   const id = featuredStationId(city);
   const station = id ? stationById(id) : undefined;
   if (!station) return null;
-  return (
-    <button type="button" className="ad-hit" onClick={() => onTune(station.id)}>
-      <AdSlot fluid width={160} height={44} note={`${part.label} · ${station.call}`} />
-    </button>
-  );
+  return <AdSlot fluid width={160} height={44} note={`${part.label} · ${station.call}`} info={adInfo(city, "daypart")} />;
 }
 
-export function TabSponsor({ category }: { category: CategoryId }) {
+export function TabSponsor({ city, category }: { city: CityId; category: CategoryId }) {
   if (!SPONSORS.enabled) return null;
   const line = SPONSORS.tabs[category];
   if (!line) return null;
-  return <AdSlot fluid width={160} height={44} note={line} />;
+  return <AdSlot fluid width={160} height={44} note={line} info={adInfo(city, "tab")} />;
 }

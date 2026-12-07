@@ -1,6 +1,15 @@
-import { cityById, type CityId } from "./cities";
+import { CITIES, cityById, type CityId } from "./cities";
 
 export type ClassifiedCategory = "sale" | "services" | "help" | "events" | "shout";
+export type ClassifiedKind = "line" | "featured" | "display" | "spotlight";
+
+export type ClassifiedAd = {
+  city: CityId;
+  category: ClassifiedCategory;
+  label: string;
+  text: string;
+  kind: ClassifiedKind;
+};
 
 export type LineSlot = {
   category: ClassifiedCategory;
@@ -18,6 +27,14 @@ export const LINE_SLOTS: LineSlot[] = [
   { category: "shout", label: "Shout-outs", offset: 0 },
   { category: "sale", label: "For Sale", offset: 1 },
 ];
+
+const LABELS: Record<ClassifiedCategory, string> = {
+  sale: "For Sale",
+  services: "Services",
+  help: "Help Wanted",
+  events: "Events",
+  shout: "Shout-outs",
+};
 
 const LINES: Record<ClassifiedCategory, Record<CityId, [string, string]>> = {
   sale: {
@@ -62,18 +79,50 @@ const LINES: Record<ClassifiedCategory, Record<CityId, [string, string]>> = {
   },
 };
 
+function buildAds(): ClassifiedAd[] {
+  const ads: ClassifiedAd[] = [];
+  for (const city of CITIES) {
+    (Object.keys(LINES) as ClassifiedCategory[]).forEach((category) => {
+      const [first, second] = LINES[category][city.id];
+      ads.push({ city: city.id, category, label: LABELS[category], text: first, kind: "line" });
+      ads.push({ city: city.id, category, label: LABELS[category], text: second, kind: "line" });
+    });
+    const name = cityById(city.id).name;
+    const spots: Array<[ClassifiedKind, string, string]> = [
+      ["featured", "Featured", `Featured in ${name}`],
+      ["featured", "Featured", `Top of ${name}`],
+      ["display", "Display", `Display in ${name}`],
+      ["display", "Display", `Big box · ${name}`],
+      ["spotlight", "Spotlight", `Spotlight · ${name}`],
+      ["spotlight", "Spotlight", `Front page · ${name}`],
+    ];
+    spots.forEach(([kind, label, text]) => {
+      ads.push({ city: city.id, category: "events", label, text, kind });
+    });
+  }
+  return ads;
+}
+
+/** Every placeholder ad, tagged with the city it belongs to. */
+export const CLASSIFIEDS: readonly ClassifiedAd[] = buildAds();
+
+export function adsFor(city: CityId): ClassifiedAd[] {
+  return CLASSIFIEDS.filter((ad) => ad.city === city);
+}
+
+/** Two line ads for the home-city banner. Other cities are left out. */
+export function homeLines(city: CityId): ClassifiedAd[] {
+  return adsFor(city)
+    .filter((ad) => ad.kind === "line")
+    .slice(0, 2);
+}
+
 export function lineAt(city: CityId, category: ClassifiedCategory, index: number): string {
-  const pair = LINES[category][city];
-  return pair[index % pair.length] ?? pair[0];
+  const lines = adsFor(city).filter((ad) => ad.kind === "line" && ad.category === category);
+  return lines[index % lines.length]?.text ?? lines[0]?.text ?? "";
 }
 
 export function premiumLine(city: CityId, kind: "featured" | "display" | "spotlight", index: number): string {
-  const name = cityById(city).name;
-  const sets = {
-    featured: [`Featured in ${name}`, `Top of ${name}`],
-    display: [`Display in ${name}`, `Big box · ${name}`],
-    spotlight: [`Spotlight · ${name}`, `Front page · ${name}`],
-  } as const;
-  const pair = sets[kind];
-  return pair[index % pair.length] ?? pair[0];
+  const lines = adsFor(city).filter((ad) => ad.kind === kind);
+  return lines[index % lines.length]?.text ?? lines[0]?.text ?? "";
 }

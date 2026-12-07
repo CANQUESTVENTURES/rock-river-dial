@@ -1,16 +1,19 @@
 import { useEffect } from "react";
 import { Pause, Play } from "lucide-react";
 import { AdSlot } from "@/components/sponsor-slots";
+import { adInfo } from "@/lib/ad-info";
+import type { CityId } from "@/lib/cities";
 
 type Props = {
   power: boolean;
   name: string;
+  city: CityId;
   onToggle: () => void;
   onRadio: () => void;
 };
 
 /** Full-screen visuals. The canvas behind this frame keeps drawing; audio is untouched. */
-export function VisualizerScreen({ power, name, onToggle, onRadio }: Props) {
+export function VisualizerScreen({ power, name, city, onToggle, onRadio }: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onRadio();
@@ -37,7 +40,7 @@ export function VisualizerScreen({ power, name, onToggle, onRadio }: Props) {
       </header>
       <div className="viz-fill" />
       <div className="viz-ad">
-        <AdSlot fluid width={320} height={52} note="Banner" />
+        <AdSlot fluid width={320} height={52} note="Banner" info={adInfo(city, "visual")} />
       </div>
     </div>
   );

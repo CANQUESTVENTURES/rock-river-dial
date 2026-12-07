@@ -266,11 +266,9 @@ export function RadioFace({
         </div>
         {!searching ? (
           <div className="ad-row">
-            <TitleMark place="header" />
-            {showSponsor && !open ? (
-              <DaypartCard city={city} onTune={(id) => playStation(id)} />
-            ) : null}
-            {showSponsor && open ? <TabSponsor category={open} /> : null}
+            <TitleMark place="header" city={city} />
+            {showSponsor && !open ? <DaypartCard city={city} /> : null}
+            {showSponsor && open ? <TabSponsor city={city} category={open} /> : null}
           </div>
         ) : null}
 

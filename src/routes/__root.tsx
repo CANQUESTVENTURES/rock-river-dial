@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT } from "@/lib/app-meta";
+import { AdInfoProvider } from "@/components/ad-info-box";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -55,7 +56,9 @@ function RootDocument() {
         <HeadContent />
       </head>
       <body>
-        <Outlet />
+        <AdInfoProvider>
+          <Outlet />
+        </AdInfoProvider>
         <Scripts />
       </body>
     </html>

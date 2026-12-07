@@ -22,6 +22,7 @@ import {
   type Band,
 } from "@/lib/stations";
 import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
+import { cityFromGeo, cityFromZip } from "@/lib/zip-city";
 import { APP_NAME } from "@/lib/app-meta";
 import {
   isUserId,
@@ -70,6 +71,8 @@ function Home() {
   const [city, setCity] = useState<CityId | null>(null);
   const [home, setHome] = useState<CityId | null>(null);
   const [pickerCity, setPickerCity] = useState<CityId | null>(null);
+  const [askZip, setAskZip] = useState(false);
+  const [zipNote, setZipNote] = useState<string | null>(null);
   const [picking, setPicking] = useState(true);
   const [watch, setWatch] = useState<"radio" | "visual">("radio");
   const [pickSeq, setPickSeq] = useState(0);
@@ -135,6 +138,26 @@ function Home() {
     setHome(savedHome);
     setPickerCity(savedHome ?? saved);
     setPicking(true);
+    if (!savedHome) {
+      void fetch("/api/geo", { headers: { accept: "application/json" } })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((geo: { country?: string | null; postalCode?: string | null; latitude?: number | null; longitude?: number | null } | null) => {
+          if (isCity(localStorage.getItem(HOME_KEY))) return;
+          const found = geo ? cityFromGeo(geo) : null;
+          if (!found) {
+            setAskZip(true);
+            return;
+          }
+          try {
+            localStorage.setItem(HOME_KEY, found);
+          } catch {
+            /* storage blocked */
+          }
+          setHome(found);
+          setPickerCity(found);
+        })
+        .catch(() => setAskZip(true));
+    }
     const cached = cachedLive();
     if (cached) {
       liveRef.current = cached;
@@ -200,11 +223,23 @@ function Home() {
 
   function saveHome(next: CityId) {
     setHome(next);
+    setAskZip(false);
+    setZipNote(null);
     try {
       localStorage.setItem(HOME_KEY, next);
     } catch {
       /* storage blocked */
     }
+  }
+
+  function submitZip(zip: string) {
+    const found = cityFromZip(zip);
+    if (!found) {
+      setZipNote("That zip is outside these cities.");
+      return;
+    }
+    saveHome(found);
+    setPickerCity(found);
   }
 
   function chooseCity(next: CityId) {
@@ -428,8 +463,15 @@ function Home() {
           key={pickerCity ?? "none"}
           initial={pickerCity}
           home={home}
+          askZip={askZip}
+          zipNote={zipNote}
           onLaunch={chooseCity}
           onSaveHome={saveHome}
+          onZip={submitZip}
+          onEditZip={() => {
+            setZipNote(null);
+            setAskZip(true);
+          }}
           onGesture={() => armAudio(powerRef.current)}
         />
       ) : null}
@@ -437,17 +479,19 @@ function Home() {
         <VisualizerScreen
           power={power}
           name={station?.name ?? APP_NAME}
+          city={city ?? "rock-river"}
           onToggle={onPower}
           onRadio={() => setWatch("radio")}
         />
       ) : null}
       {!picking && watch === "radio" ? (
-        <Link to="/about" className="about-corner">
+        <Link to="/about" search={{ panel: "about", topic: "" }} className="about-corner">
           About
         </Link>
       ) : null}
       {linking ? (
         <LinkDock
+          city={city ?? home ?? "rock-river"}
           mark={!picking && watch === "radio"}
           onReady={(up) => {
             liveRef.current = up;

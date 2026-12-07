@@ -17,6 +17,8 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiAirRouteImport } from './routes/api/air'
 import { Route as ApiArtRouteImport } from './routes/api/art'
 import { Route as ApiCheckStreamRouteImport } from './routes/api/check-stream'
+import { Route as ApiContactRouteImport } from './routes/api/contact'
+import { Route as ApiGeoRouteImport } from './routes/api/geo'
 import { Route as ApiLinksRouteImport } from './routes/api/links'
 import { Route as ApiNowRouteImport } from './routes/api/now'
 import { Route as ApiPickRouteImport } from './routes/api/pick'
@@ -62,6 +64,16 @@ const ApiCheckStreamRoute = ApiCheckStreamRouteImport.update({
   path: '/api/check-stream',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiContactRoute = ApiContactRouteImport.update({
+  id: '/api/contact',
+  path: '/api/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGeoRoute = ApiGeoRouteImport.update({
+  id: '/api/geo',
+  path: '/api/geo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLinksRoute = ApiLinksRouteImport.update({
   id: '/api/links',
   path: '/api/links',
@@ -92,6 +104,8 @@ export interface FileRoutesByFullPath {
   '/api/air': typeof ApiAirRoute
   '/api/art': typeof ApiArtRoute
   '/api/check-stream': typeof ApiCheckStreamRoute
+  '/api/contact': typeof ApiContactRoute
+  '/api/geo': typeof ApiGeoRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -106,6 +120,8 @@ export interface FileRoutesByTo {
   '/api/air': typeof ApiAirRoute
   '/api/art': typeof ApiArtRoute
   '/api/check-stream': typeof ApiCheckStreamRoute
+  '/api/contact': typeof ApiContactRoute
+  '/api/geo': typeof ApiGeoRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -121,6 +137,8 @@ export interface FileRoutesById {
   '/api/air': typeof ApiAirRoute
   '/api/art': typeof ApiArtRoute
   '/api/check-stream': typeof ApiCheckStreamRoute
+  '/api/contact': typeof ApiContactRoute
+  '/api/geo': typeof ApiGeoRoute
   '/api/links': typeof ApiLinksRoute
   '/api/now': typeof ApiNowRoute
   '/api/pick': typeof ApiPickRoute
@@ -137,6 +155,8 @@ export interface FileRouteTypes {
     | '/api/air'
     | '/api/art'
     | '/api/check-stream'
+    | '/api/contact'
+    | '/api/geo'
     | '/api/links'
     | '/api/now'
     | '/api/pick'
@@ -151,6 +171,8 @@ export interface FileRouteTypes {
     | '/api/air'
     | '/api/art'
     | '/api/check-stream'
+    | '/api/contact'
+    | '/api/geo'
     | '/api/links'
     | '/api/now'
     | '/api/pick'
@@ -165,6 +187,8 @@ export interface FileRouteTypes {
     | '/api/air'
     | '/api/art'
     | '/api/check-stream'
+    | '/api/contact'
+    | '/api/geo'
     | '/api/links'
     | '/api/now'
     | '/api/pick'
@@ -180,6 +204,8 @@ export interface RootRouteChildren {
   ApiAirRoute: typeof ApiAirRoute
   ApiArtRoute: typeof ApiArtRoute
   ApiCheckStreamRoute: typeof ApiCheckStreamRoute
+  ApiContactRoute: typeof ApiContactRoute
+  ApiGeoRoute: typeof ApiGeoRoute
   ApiLinksRoute: typeof ApiLinksRoute
   ApiNowRoute: typeof ApiNowRoute
   ApiPickRoute: typeof ApiPickRoute
@@ -244,6 +270,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCheckStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/contact': {
+      id: '/api/contact'
+      path: '/api/contact'
+      fullPath: '/api/contact'
+      preLoaderRoute: typeof ApiContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/geo': {
+      id: '/api/geo'
+      path: '/api/geo'
+      fullPath: '/api/geo'
+      preLoaderRoute: typeof ApiGeoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/links': {
       id: '/api/links'
       path: '/api/links'
@@ -284,6 +324,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAirRoute: ApiAirRoute,
   ApiArtRoute: ApiArtRoute,
   ApiCheckStreamRoute: ApiCheckStreamRoute,
+  ApiContactRoute: ApiContactRoute,
+  ApiGeoRoute: ApiGeoRoute,
   ApiLinksRoute: ApiLinksRoute,
   ApiNowRoute: ApiNowRoute,
   ApiPickRoute: ApiPickRoute,

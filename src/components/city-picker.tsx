@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CITIES, type CityId } from "@/lib/cities";
+import { CITIES, cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
+import { homeLines } from "@/lib/classifieds";
+import { adInfo, cantrellsAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
 
 function wrap(deg: number): number {
@@ -177,13 +179,27 @@ function CityLabel({
 type Props = {
   initial: CityId | null;
   home: CityId | null;
+  askZip: boolean;
+  zipNote: string | null;
   onLaunch: (city: CityId) => void;
   onSaveHome: (city: CityId) => void;
+  onZip: (zip: string) => void;
+  onEditZip: () => void;
   onGesture: () => void;
 };
 
 /** Title screen. The dial picks a city; Launch opens that city's player. */
-export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: Props) {
+export function CityPicker({
+  initial,
+  home,
+  askZip,
+  zipNote,
+  onLaunch,
+  onSaveHome,
+  onZip,
+  onEditZip,
+  onGesture,
+}: Props) {
   const start = Math.max(
     0,
     CITIES.findIndex((city) => city.id === initial),
@@ -193,7 +209,11 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
   const dialNode = useRef<HTMLDivElement | null>(null);
   const labelNodes = useRef<(HTMLButtonElement | null)[]>(CITIES.map(() => null));
   const city = CITIES[index] ?? CITIES[0]!;
+  const featured = city.id === "quad-cities" ? cantrellsAd() : adInfo(city.id, "featured");
   const saved = home === city.id;
+  const [zip, setZip] = useState("");
+  const lines = home ? homeLines(home) : [];
+  const homeName = home ? cityById(home).short : "";
   const select = (next: number) => {
     onGesture();
     setIndex(next);
@@ -240,9 +260,16 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
       <div className="city-picker-card title-card">
         <h1 className="wordmark title-wordmark text-chrome">{APP_NAME}</h1>
-        <div className="ad-row ad-row-top">
-          <AdSlot fluid width={180} height={84} note="Banner" />
-          <AdSlot fluid width={180} height={84} note="Sponsor" />
+        <div className="intro-links">
+          <Link to="/classifieds" className="classifieds-banner">
+            <span className="classifieds-banner-kicker">Classifieds</span>
+            <span className="classifieds-banner-lines">
+              {lines.length > 0 ? `${homeName} · ${lines.map((ad) => ad.text).join(" · ")}` : "Set a home city"}
+            </span>
+          </Link>
+          <Link to="/about" search={{ panel: "about", topic: "" }} className="intro-about">
+            About
+          </Link>
         </div>
         <div className="city-stage" role="radiogroup" aria-label="Cities">
           <div className="city-col">
@@ -282,29 +309,57 @@ export function CityPicker({ initial, home, onLaunch, onSaveHome, onGesture }: P
             ))}
           </div>
         </div>
-        <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
-        <button
-          type="button"
-          className="home-save"
-          aria-pressed={saved}
-          onClick={() => onSaveHome(city.id)}
-        >
-          {saved ? "Home station" : "Save as home station"}
-        </button>
+        <p className="city-dial-caption">{zipNote ?? "Turn the dial or tap a city, then launch."}</p>
+        {askZip ? (
+          <form
+            className="zip-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onZip(zip);
+            }}
+          >
+            <label className="zip-label">
+              Zip
+              <input
+                inputMode="numeric"
+                autoComplete="postal-code"
+                maxLength={5}
+                pattern="[0-9]{5}"
+                value={zip}
+                aria-label="ZIP code"
+                onChange={(event) => setZip(event.target.value.replace(/\D/g, "").slice(0, 5))}
+              />
+            </label>
+            <button type="submit" className="home-save">
+              Set home
+            </button>
+          </form>
+        ) : (
+          <div className="zip-row">
+            <button
+              type="button"
+              className="home-save"
+              aria-pressed={saved}
+              onClick={() => onSaveHome(city.id)}
+            >
+              {saved ? "Home station" : "Save as home station"}
+            </button>
+            <button type="button" className="home-save" onClick={onEditZip}>
+              Zip
+            </button>
+          </div>
+        )}
         <div className="ad-row">
-          <AdSlot fluid width={160} height={52} note="House" />
-          <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} />
+          <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
+          <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
         </div>
         <div className="ad-feature">
-          <AdSlot fluid width={320} height={88} note="Featured" />
+          <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
         </div>
-        <div className="intro-links">
-          <Link to="/classifieds" className="classifieds-banner">
-            Classifieds
-          </Link>
-          <Link to="/about" className="intro-about">
-            About
-          </Link>
+        <div className="ad-row ad-row-top">
+          <AdSlot fluid width={120} height={84} note="Banner" info={adInfo(city.id, "banner")} />
+          <AdSlot fluid width={120} height={84} note="Sponsor" info={adInfo(city.id, "sponsor")} />
+          <AdSlot fluid width={120} height={84} note="Local" info={adInfo(city.id, "local")} />
         </div>
       </div>
     </div>

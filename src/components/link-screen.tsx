@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { checkAll, probedCount } from "@/lib/health";
 import { TitleMark } from "@/components/sponsor-slots";
+import type { CityId } from "@/lib/cities";
 
 /**
  * A strip along the bottom that checks every station in the background and then
@@ -9,9 +10,11 @@ import { TitleMark } from "@/components/sponsor-slots";
 export function LinkDock({
   onReady,
   mark = true,
+  city = "rock-river",
 }: {
   onReady: (live: ReadonlySet<string>) => void;
   mark?: boolean;
+  city?: CityId;
 }) {
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
@@ -53,7 +56,7 @@ export function LinkDock({
           <p className="mt-1 truncate font-display text-xs tracking-wide text-chrome">
             {failed ? "Nothing answered. Check the connection." : progress.call}
           </p>
-          {mark ? <TitleMark place="link" /> : null}
+          {mark ? <TitleMark place="link" city={city} /> : null}
         </div>
         {failed ? (
           <button type="button" className="retry" onClick={() => setAttempt((value) => value + 1)}>
