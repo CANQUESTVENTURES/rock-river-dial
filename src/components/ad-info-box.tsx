@@ -73,7 +73,12 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
           </button>
         </header>
         <div className="ad-info-body">
-          {info.logo ? <AdLogo logo={info.logo} className="ad-info-logo" /> : null}
+          {info.logo ? (
+            <AdLogo
+              logo={info.logo}
+              className={info.tileTone === "cream" ? "ad-info-logo is-cream" : "ad-info-logo"}
+            />
+          ) : null}
           {info.description ? <p>{info.description}</p> : null}
           {info.phone ? (
             <p>
@@ -81,6 +86,13 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
             </p>
           ) : null}
           {info.address ? <p>{info.address}</p> : null}
+          {info.places?.map((place) => (
+            <p key={`${place.address}-${place.phone}`}>
+              {place.address}
+              <br />
+              <PhoneLine phone={place.phone} />
+            </p>
+          ))}
           {info.hours ? <p>{info.hours}</p> : null}
           {info.website || info.social?.length ? (
             <p className="ad-info-links">

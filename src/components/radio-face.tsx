@@ -13,7 +13,8 @@ import {
 } from "@/lib/stations";
 import { cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
-import { DaypartCard, TabSponsor, TitleMark } from "@/components/sponsor-slots";
+import { AdSlot, DaypartCard, TabSponsor, TitleMark } from "@/components/sponsor-slots";
+import { maidRiteAd, mcCustomsAd } from "@/lib/ad-info";
 import type { TapeAct } from "@/lib/acts";
 import type { AirStatus } from "@/lib/radio-engine";
 import type { HeardShow } from "@/lib/heard";
@@ -266,9 +267,18 @@ export function RadioFace({
         </div>
         {!searching ? (
           <div className="ad-row">
-            <TitleMark place="header" city={city} />
-            {showSponsor && !open ? <DaypartCard city={city} /> : null}
-            {showSponsor && open ? <TabSponsor city={city} category={open} /> : null}
+            {city === "quad-cities" ? (
+              <>
+                <AdSlot fluid width={160} height={44} info={maidRiteAd()} />
+                <AdSlot fluid width={160} height={44} info={mcCustomsAd()} />
+              </>
+            ) : (
+              <>
+                <TitleMark place="header" city={city} />
+                {showSponsor && !open ? <DaypartCard city={city} /> : null}
+                {showSponsor && open ? <TabSponsor city={city} category={open} /> : null}
+              </>
+            )}
           </div>
         ) : null}
 

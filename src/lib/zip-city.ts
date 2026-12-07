@@ -105,6 +105,32 @@ function miles(lat1: number, lon1: number, lat2: number, lon2: number): number {
   return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/**
+ * Phone location, mapped to the nearest of the six cities.
+ * Denied, unavailable, timed out, or outside the region resolves to null.
+ */
+export function locateCity(timeoutMs = 8000): Promise<CityId | null> {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      resolve(null);
+      return;
+    }
+    let settled = false;
+    const finish = (city: CityId | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(city);
+    };
+    const timer = window.setTimeout(() => finish(null), timeoutMs);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => finish(cityFromPoint(pos.coords.latitude, pos.coords.longitude)),
+      () => finish(null),
+      { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 60_000 },
+    );
+  });
+}
+
 /** Nearest of the six cities, or null when the point is outside the region. */
 export function cityFromPoint(lat: number, lon: number): CityId | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;

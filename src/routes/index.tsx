@@ -22,7 +22,7 @@ import {
   type Band,
 } from "@/lib/stations";
 import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
-import { cityFromGeo, cityFromZip } from "@/lib/zip-city";
+import { cityFromZip, locateCity } from "@/lib/zip-city";
 import { APP_NAME } from "@/lib/app-meta";
 import {
   isUserId,
@@ -71,7 +71,10 @@ function Home() {
   const [city, setCity] = useState<CityId | null>(null);
   const [home, setHome] = useState<CityId | null>(null);
   const [pickerCity, setPickerCity] = useState<CityId | null>(null);
-  const [askZip, setAskZip] = useState(false);
+  const [gate, setGate] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [homeStamp, setHomeStamp] = useState(0);
   const [zipNote, setZipNote] = useState<string | null>(null);
   const [picking, setPicking] = useState(true);
   const [watch, setWatch] = useState<"radio" | "visual">("radio");
@@ -79,6 +82,7 @@ function Home() {
   const [mineOpen, setMineOpen] = useState(false);
   const [users, setUsers] = useState<UserStation[]>([]);
   const cityRef = useRef<CityId>("rock-river");
+  const locateGen = useRef(0);
   const usersRef = useRef<UserStation[]>([]);
   const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
   const tapeTitles = useRef<string[]>([]);
@@ -120,6 +124,12 @@ function Home() {
   }, [volume]);
 
   useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  useEffect(() => {
     const prefs = readPrefs();
     if (prefs.band === "fm" || prefs.band === "am") setBand(prefs.band);
     if (typeof prefs.freq === "number") {
@@ -139,24 +149,28 @@ function Home() {
     setPickerCity(savedHome ?? saved);
     setPicking(true);
     if (!savedHome) {
-      void fetch("/api/geo", { headers: { accept: "application/json" } })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((geo: { country?: string | null; postalCode?: string | null; latitude?: number | null; longitude?: number | null } | null) => {
-          if (isCity(localStorage.getItem(HOME_KEY))) return;
-          const found = geo ? cityFromGeo(geo) : null;
-          if (!found) {
-            setAskZip(true);
-            return;
-          }
-          try {
-            localStorage.setItem(HOME_KEY, found);
-          } catch {
-            /* storage blocked */
-          }
-          setHome(found);
-          setPickerCity(found);
-        })
-        .catch(() => setAskZip(true));
+      const gen = ++locateGen.current;
+      setLocating(true);
+      void locateCity().then((found) => {
+        if (gen !== locateGen.current) return;
+        setLocating(false);
+        if (isCity(localStorage.getItem(HOME_KEY))) return;
+        if (!found) {
+          setGate(true);
+          return;
+        }
+        try {
+          localStorage.setItem(HOME_KEY, found);
+        } catch {
+          /* storage blocked */
+        }
+        setHome(found);
+        setPickerCity(found);
+        setGate(false);
+        setZipNote(null);
+        setHomeStamp((n) => n + 1);
+        setToast(`Home set to ${cityById(found).name}`);
+      });
     }
     const cached = cachedLive();
     if (cached) {
@@ -223,13 +237,32 @@ function Home() {
 
   function saveHome(next: CityId) {
     setHome(next);
-    setAskZip(false);
+    setGate(false);
     setZipNote(null);
+    setHomeStamp((n) => n + 1);
     try {
       localStorage.setItem(HOME_KEY, next);
     } catch {
       /* storage blocked */
     }
+  }
+
+  function useMyLocation() {
+    const gen = ++locateGen.current;
+    setLocating(true);
+    setZipNote(null);
+    void locateCity().then((found) => {
+      if (gen !== locateGen.current) return;
+      setLocating(false);
+      if (!found) {
+        setZipNote("Location isn't available. Enter a ZIP.");
+        if (!isCity(localStorage.getItem(HOME_KEY))) setGate(true);
+        return;
+      }
+      saveHome(found);
+      setPickerCity(found);
+      setToast(`Home set to ${cityById(found).name}`);
+    });
   }
 
   function submitZip(zip: string) {
@@ -463,15 +496,14 @@ function Home() {
           key={pickerCity ?? "none"}
           initial={pickerCity}
           home={home}
-          askZip={askZip}
+          gated={gate}
+          locating={locating}
           zipNote={zipNote}
+          toast={toast}
+          homeStamp={homeStamp}
           onLaunch={chooseCity}
-          onSaveHome={saveHome}
           onZip={submitZip}
-          onEditZip={() => {
-            setZipNote(null);
-            setAskZip(true);
-          }}
+          onLocate={useMyLocation}
           onGesture={() => armAudio(powerRef.current)}
         />
       ) : null}

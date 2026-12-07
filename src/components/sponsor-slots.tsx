@@ -44,6 +44,7 @@ export function AdSlot({ width, height, note, fluid = false, info, logo, largeTi
   const h = fluid && box ? box.h : height;
   const size = `${w}×${h}`;
   const tight = h <= 40;
+  const art = logo ?? info?.logo;
   return (
     <button
       ref={ref}
@@ -52,23 +53,26 @@ export function AdSlot({ width, height, note, fluid = false, info, logo, largeTi
         "ad-slot",
         tight ? "is-tight" : "",
         fluid ? "is-fluid" : "",
-        logo ? "has-logo" : "",
-        info?.tile ? "has-tile" : "",
+        art ? "has-logo" : "",
+        !art && info?.tile ? "has-tile" : "",
+        art && info?.tileTone === "cream" ? "is-cream" : "",
+        art && info?.tileTone === "white" ? "is-white" : "",
+        art && info?.tileTone === "black" ? "is-black" : "",
         largeTile ? "is-billboard" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       style={fluid ? { width: "100%", height } : { width, height }}
       aria-haspopup="dialog"
-      aria-label={info && (logo || info.tile) ? info.name : note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
+      aria-label={info && (art || info.tile) ? info.name : note ? `Ad space ${size}, ${note}` : `Ad space ${size}`}
       onClick={(event) => {
         event.stopPropagation();
         if (!info) return;
         open(info, event.currentTarget.getBoundingClientRect());
       }}
     >
-      {logo ? (
-        <AdLogo logo={logo} />
+      {art ? (
+        <AdLogo logo={art} />
       ) : info?.tile ? (
         <span className="ad-tile">
           <span className="ad-tile-name">{info.name}</span>

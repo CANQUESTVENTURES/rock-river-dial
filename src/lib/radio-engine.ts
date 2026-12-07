@@ -325,6 +325,24 @@ export class RadioEngine {
     void audio.play().catch(() => {});
   }
 
+  /** A short detent click. Silent unless audio is already running. */
+  tick() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = 1600;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.03, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+    osc.connect(gain);
+    gain.connect(this.master ?? ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.032);
+  }
+
   /** A picked archive show. Tracks advance when each file ends. */
   playTape(token: string, count: number, stationId: string) {
     if (!this.audio || count < 1) return;

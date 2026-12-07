@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CITIES, cityById, type CityId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
 import { homeLines } from "@/lib/classifieds";
-import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, mcCustomsAd, qcTireKingAd, whiteysAd } from "@/lib/ad-info";
+import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, hungryHoboAd, powellsAd, whiteysAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
+import { radio } from "@/lib/radio-engine";
 
 function wrap(deg: number): number {
   return ((deg % 360) + 360) % 360;
@@ -44,23 +45,46 @@ function stepClockwise(index: number, angles: number[], direction: 1 | -1): numb
   return best;
 }
 
+/** Click and a short buzz. The click plays only when audio is already running. */
+function playDetent() {
+  radio.tick();
+  try {
+    navigator.vibrate?.(10);
+  } catch {
+    /* this phone doesn't vibrate */
+  }
+}
+
 type DialProps = {
   index: number;
   angles: number[];
+  locked: boolean;
   dialRef: (node: HTMLDivElement | null) => void;
   onPreview: (index: number) => void;
   onGesture: () => void;
   onLaunch: () => void;
 };
 
-/** The needle rests on a city. Turning or tapping selects that city and stays on this screen. */
-function CityDial({ index, angles, dialRef, onPreview, onGesture, onLaunch }: DialProps) {
+/** A real knob. The needle follows the finger, then rests on a city. */
+function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaunch }: DialProps) {
   const ref = useRef<HTMLDivElement>(null);
   const setRef = (node: HTMLDivElement | null) => {
     ref.current = node;
     dialRef(node);
   };
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; last: number; moved: boolean; fromLaunch: boolean } | null>(null);
+  const suppressLaunch = useRef(false);
+  const launchedFromPointer = useRef(false);
+  const [turn, setTurn] = useState<number | null>(null);
+  const anglesRef = useRef(angles);
+  const indexRef = useRef(index);
+  const lockedRef = useRef(locked);
+  const onPreviewRef = useRef(onPreview);
+  const onDetentRef = useRef(playDetent);
+  anglesRef.current = angles;
+  indexRef.current = index;
+  lockedRef.current = locked;
+  onPreviewRef.current = onPreview;
 
   function degAt(clientX: number, clientY: number): number {
     const rect = ref.current?.getBoundingClientRect();
@@ -70,51 +94,171 @@ function CityDial({ index, angles, dialRef, onPreview, onGesture, onLaunch }: Di
     return wrap((Math.atan2(dy, dx) * 180) / Math.PI + 90);
   }
 
-  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button")) return;
-    onGesture();
-    drag.current = { x: event.clientX, y: event.clientY };
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      /* Move events still update the city while the pointer stays on the dial. */
+  function sweep(from: number, to: number) {
+    const list = anglesRef.current;
+    if (list.length !== CITIES.length) return;
+    let delta = to - from;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    if (Math.abs(delta) < 0.35) return;
+    const dir = delta > 0 ? 1 : -1;
+    const distance = Math.abs(delta);
+    const hits: { i: number; ahead: number }[] = [];
+    list.forEach((angle, item) => {
+      const ahead = dir > 0 ? wrap(angle - from) : wrap(from - angle);
+      if (ahead > 0.5 && ahead <= distance + 0.15) hits.push({ i: item, ahead });
+    });
+    hits.sort((a, b) => a.ahead - b.ahead);
+    for (const hit of hits) {
+      if (hit.i === indexRef.current) continue;
+      indexRef.current = hit.i;
+      onPreviewRef.current(hit.i);
+      onDetentRef.current();
     }
+  }
+
+  function settle(clientX: number, clientY: number) {
+    const list = anglesRef.current;
+    if (list.length !== CITIES.length) return;
+    const angle = degAt(clientX, clientY);
+    const state = drag.current;
+    if (state) sweep(state.last, angle);
+    const hit = nearest(angle, list);
+    if (hit !== indexRef.current) {
+      indexRef.current = hit;
+      onPreviewRef.current(hit);
+      onDetentRef.current();
+    }
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (lockedRef.current) return;
+    if (event.button !== 0) return;
+    onGesture();
+    const fromLaunch = Boolean((event.target as HTMLElement).closest("button"));
+    drag.current = {
+      x: event.clientX,
+      y: event.clientY,
+      last: degAt(event.clientX, event.clientY),
+      moved: false,
+      fromLaunch,
+    };
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const state = drag.current;
-    if (!state) return;
-    if (Math.hypot(event.clientX - state.x, event.clientY - state.y) <= 6) return;
-    if (angles.length === CITIES.length) onPreview(nearest(degAt(event.clientX, event.clientY), angles));
+    if (!state || lockedRef.current) return;
+    if (!state.moved && Math.hypot(event.clientX - state.x, event.clientY - state.y) <= 8) return;
+    if (!state.moved) {
+      state.moved = true;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* Move events still update the city while the pointer stays on the dial. */
+      }
+    }
+    const angle = degAt(event.clientX, event.clientY);
+    sweep(state.last, angle);
+    state.last = angle;
+    setTurn(angle);
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
+    const state = drag.current;
+    if (!state) return;
+    if (state.moved) {
+      settle(event.clientX, event.clientY);
+      if (state.fromLaunch) {
+        suppressLaunch.current = true;
+        window.setTimeout(() => {
+          suppressLaunch.current = false;
+        }, 0);
+      }
+    } else if (state.fromLaunch) {
+      launchedFromPointer.current = true;
+      onLaunch();
+    }
     drag.current = null;
-    if (angles.length === CITIES.length) onPreview(nearest(degAt(event.clientX, event.clientY), angles));
+    setTurn(null);
   }
 
   function onPointerCancel() {
+    const state = drag.current;
+    if (state?.moved && anglesRef.current.length === CITIES.length) {
+      const hit = nearest(state.last, anglesRef.current);
+      if (hit !== indexRef.current) {
+        indexRef.current = hit;
+        onPreviewRef.current(hit);
+        onDetentRef.current();
+      }
+    }
     drag.current = null;
+    setTurn(null);
+  }
+
+  function onLaunchClick(event: React.MouseEvent<HTMLButtonElement>) {
+    if (launchedFromPointer.current) {
+      launchedFromPointer.current = false;
+      event.preventDefault();
+      return;
+    }
+    if (suppressLaunch.current) {
+      suppressLaunch.current = false;
+      event.preventDefault();
+      return;
+    }
+    onLaunch();
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (angles.length !== CITIES.length) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      onPreview(stepClockwise(index, angles, 1));
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      onPreview(stepClockwise(index, angles, -1));
-    }
+    if (lockedRef.current || anglesRef.current.length !== CITIES.length) return;
+    let direction: 1 | -1 | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") direction = 1;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") direction = -1;
+    if (!direction) return;
+    event.preventDefault();
+    const next = stepClockwise(indexRef.current, anglesRef.current, direction);
+    if (next === indexRef.current) return;
+    indexRef.current = next;
+    onGesture();
+    onPreview(next);
+    playDetent();
   }
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let pending = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (lockedRef.current || anglesRef.current.length !== CITIES.length) return;
+      event.preventDefault();
+      pending += event.deltaY || event.deltaX;
+      if (Math.abs(pending) < 28) return;
+      const direction: 1 | -1 = pending > 0 ? 1 : -1;
+      pending = 0;
+      const next = stepClockwise(indexRef.current, anglesRef.current, direction);
+      if (next === indexRef.current) return;
+      indexRef.current = next;
+      onGesture();
+      onPreviewRef.current(next);
+      onDetentRef.current();
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [onGesture]);
+
+  const shown = turn ?? angles[index] ?? 0;
+  const cityName = CITIES[index]?.name ?? "";
 
   return (
     <div
       ref={setRef}
       className="city-dial"
+      data-city={CITIES[index]?.id ?? ""}
+      data-turning={turn === null ? "false" : "true"}
       aria-label="City dial"
-      tabIndex={0}
+      aria-valuetext={cityName}
+      tabIndex={locked ? -1 : 0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -140,10 +284,10 @@ function CityDial({ index, angles, dialRef, onPreview, onGesture, onLaunch }: Di
       </svg>
       <span
         className="city-needle"
-        data-angle={angles[index] ?? ""}
-        style={{ transform: `translateX(-50%) rotate(${angles[index] ?? 0}deg)` }}
+        data-angle={shown}
+        style={{ transform: `translateX(-50%) rotate(${shown}deg)` }}
       />
-      <button type="button" className="city-launch" onClick={onLaunch}>
+      <button type="button" className="city-launch" onClick={onLaunchClick}>
         Launch
       </button>
     </div>
@@ -179,12 +323,14 @@ function CityLabel({
 type Props = {
   initial: CityId | null;
   home: CityId | null;
-  askZip: boolean;
+  gated: boolean;
+  locating: boolean;
   zipNote: string | null;
+  toast: string | null;
+  homeStamp: number;
   onLaunch: (city: CityId) => void;
-  onSaveHome: (city: CityId) => void;
   onZip: (zip: string) => void;
-  onEditZip: () => void;
+  onLocate: () => void;
   onGesture: () => void;
 };
 
@@ -192,12 +338,14 @@ type Props = {
 export function CityPicker({
   initial,
   home,
-  askZip,
+  gated,
+  locating,
   zipNote,
+  toast,
+  homeStamp,
   onLaunch,
-  onSaveHome,
   onZip,
-  onEditZip,
+  onLocate,
   onGesture,
 }: Props) {
   const start = Math.max(
@@ -206,16 +354,19 @@ export function CityPicker({
   );
   const [index, setIndex] = useState(start);
   const [angles, setAngles] = useState<number[]>([]);
+  const [open, setOpen] = useState(false);
+  const [zip, setZip] = useState("");
+  const [boxStyle, setBoxStyle] = useState<{ top: number; left: number; width: number } | null>(null);
   const dialNode = useRef<HTMLDivElement | null>(null);
   const labelNodes = useRef<(HTMLButtonElement | null)[]>(CITIES.map(() => null));
+  const homeBtn = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const city = CITIES[index] ?? CITIES[0]!;
   const featured = city.id === "quad-cities" ? cantrellsAd() : adInfo(city.id, "featured");
   const quadSmall =
     city.id === "quad-cities"
-      ? { banner: mcCustomsAd(), sponsor: qcTireKingAd(), local: habanerosAd() }
+      ? { banner: hungryHoboAd(), sponsor: powellsAd(), local: habanerosAd() }
       : null;
-  const saved = home === city.id;
-  const [zip, setZip] = useState("");
   const lines = home ? homeLines(home) : [];
   const homeName = home ? cityById(home).short : "";
   const select = (next: number) => {
@@ -260,70 +411,168 @@ export function CityPicker({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const rect = homeBtn.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(248, window.innerWidth - 16);
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+      setBoxStyle({ top: rect.bottom + 6, left, width });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [homeStamp]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    function onPointer(event: PointerEvent) {
+      const target = event.target as HTMLElement;
+      if (target.closest(".set-home-box, .set-home, .home-shade, .classifieds-banner.is-dimmed")) return;
+      setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  const banner = (
+    <>
+      <span className="classifieds-banner-kicker">Classifieds</span>
+      <span className="classifieds-banner-lines">
+        {lines.length > 0 ? `${homeName} · ${lines.map((ad) => ad.text).join(" · ")}` : "Set a home city"}
+      </span>
+    </>
+  );
+
   return (
     <div className="city-picker" role="dialog" aria-label={APP_NAME}>
       <div className="city-picker-card title-card">
         <h1 className="wordmark title-wordmark text-chrome">{APP_NAME}</h1>
+        {gated ? <p className="home-prompt">Start here: set your home city</p> : null}
         <div className="intro-links">
-          <Link to="/classifieds" className="classifieds-banner">
-            <span className="classifieds-banner-kicker">Classifieds</span>
-            <span className="classifieds-banner-lines">
-              {lines.length > 0 ? `${homeName} · ${lines.map((ad) => ad.text).join(" · ")}` : "Set a home city"}
-            </span>
-          </Link>
+          <div className="home-set">
+            <button
+              ref={homeBtn}
+              type="button"
+              className={gated ? "set-home is-gate" : "set-home"}
+              aria-expanded={open}
+              aria-controls="set-home-box"
+              onClick={() => setOpen((current) => !current)}
+            >
+              Set Home
+            </button>
+          </div>
+          {gated ? (
+            <button type="button" className="classifieds-banner is-dimmed" onClick={() => setOpen(true)}>
+              {banner}
+            </button>
+          ) : (
+            <Link to="/classifieds" className="classifieds-banner">
+              {banner}
+            </Link>
+          )}
           <Link to="/about" className="intro-about">
             About
           </Link>
         </div>
-        <div className="city-stage" role="radiogroup" aria-label="Cities">
-          <div className="city-col">
-            {[0, 1, 2].map((item) => (
-              <CityLabel
-                key={item}
-                index={item}
-                current={index}
-                onChoose={select}
-                buttonRef={(node) => {
-                  labelNodes.current[item] = node;
-                }}
-              />
-            ))}
+        <div className={gated ? "home-lock is-gated" : "home-lock"}>
+          <div className="city-stage" role="radiogroup" aria-label="Cities">
+            <div className="city-col">
+              {[0, 1, 2].map((item) => (
+                <CityLabel
+                  key={item}
+                  index={item}
+                  current={index}
+                  onChoose={select}
+                  buttonRef={(node) => {
+                    labelNodes.current[item] = node;
+                  }}
+                />
+              ))}
+            </div>
+            <CityDial
+              index={index}
+              angles={angles}
+              locked={gated}
+              dialRef={(node) => {
+                dialNode.current = node;
+              }}
+              onPreview={setIndex}
+              onGesture={onGesture}
+              onLaunch={() => onLaunch(city.id)}
+            />
+            <div className="city-col">
+              {[3, 4, 5].map((item) => (
+                <CityLabel
+                  key={item}
+                  index={item}
+                  current={index}
+                  onChoose={select}
+                  buttonRef={(node) => {
+                    labelNodes.current[item] = node;
+                  }}
+                />
+              ))}
+            </div>
           </div>
-          <CityDial
-            index={index}
-            angles={angles}
-            dialRef={(node) => {
-              dialNode.current = node;
-            }}
-            onPreview={setIndex}
-            onGesture={onGesture}
-            onLaunch={() => onLaunch(city.id)}
-          />
-          <div className="city-col">
-            {[3, 4, 5].map((item) => (
-              <CityLabel
-                key={item}
-                index={item}
-                current={index}
-                onChoose={select}
-                buttonRef={(node) => {
-                  labelNodes.current[item] = node;
-                }}
-              />
-            ))}
+          <p className="city-dial-caption">Turn the dial or tap a city, then launch.</p>
+          <div className={quadSmall ? "ad-row is-lead" : "ad-row"}>
+            {quadSmall ? (
+              <AdSlot fluid largeTile width={220} height={88} info={whiteysAd()} />
+            ) : (
+              <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
+            )}
+            {quadSmall ? (
+              <AdSlot fluid width={120} height={88} info={franksPizzaAd()} />
+            ) : (
+              <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
+            )}
           </div>
+          <div className="ad-feature">
+            <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
+          </div>
+          <div className="ad-row ad-row-top">
+            <AdSlot fluid width={120} height={84} note="Banner" info={quadSmall?.banner ?? adInfo(city.id, "banner")} />
+            <AdSlot fluid width={120} height={84} note="Sponsor" info={quadSmall?.sponsor ?? adInfo(city.id, "sponsor")} />
+            <AdSlot fluid width={120} height={84} note="Local" info={quadSmall?.local ?? adInfo(city.id, "local")} />
+          </div>
+          {gated ? (
+            <button type="button" className="home-shade" aria-label="Start here: set your home city" onClick={() => setOpen(true)} />
+          ) : null}
         </div>
-        <p className="city-dial-caption">{zipNote ?? "Turn the dial or tap a city, then launch."}</p>
-        {askZip ? (
+      </div>
+      {open && boxStyle ? (
+        <div
+          id="set-home-box"
+          ref={boxRef}
+          className="set-home-box"
+          role="dialog"
+          aria-label="Set home city"
+          style={{ top: boxStyle.top, left: boxStyle.left, width: boxStyle.width }}
+        >
+          <button type="button" className="set-home-locate" onClick={onLocate} disabled={locating}>
+            {locating ? "Locating…" : "Use my location"}
+          </button>
           <form
-            className="zip-row"
             onSubmit={(event) => {
               event.preventDefault();
               onZip(zip);
             }}
           >
             <label className="zip-label">
-              Zip
+              ZIP
               <input
                 inputMode="numeric"
                 autoComplete="postal-code"
@@ -335,45 +584,17 @@ export function CityPicker({
               />
             </label>
             <button type="submit" className="home-save">
-              Set home
+              Set
             </button>
           </form>
-        ) : (
-          <div className="zip-row">
-            <button
-              type="button"
-              className="home-save"
-              aria-pressed={saved}
-              onClick={() => onSaveHome(city.id)}
-            >
-              {saved ? "Home station" : "Save as home station"}
-            </button>
-            <button type="button" className="home-save" onClick={onEditZip}>
-              Zip
-            </button>
-          </div>
-        )}
-        <div className={quadSmall ? "ad-row is-lead" : "ad-row"}>
-          {quadSmall ? (
-            <AdSlot fluid largeTile width={220} height={88} info={whiteysAd()} />
-          ) : (
-            <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
-          )}
-          {quadSmall ? (
-            <AdSlot fluid width={120} height={88} info={franksPizzaAd()} />
-          ) : (
-            <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
-          )}
+          {zipNote ? <p className="set-home-note">{zipNote}</p> : null}
         </div>
-        <div className="ad-feature">
-          <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
-        </div>
-        <div className="ad-row ad-row-top">
-          <AdSlot fluid width={120} height={84} note="Banner" info={quadSmall?.banner ?? adInfo(city.id, "banner")} />
-          <AdSlot fluid width={120} height={84} note="Sponsor" info={quadSmall?.sponsor ?? adInfo(city.id, "sponsor")} />
-          <AdSlot fluid width={120} height={84} note="Local" info={quadSmall?.local ?? adInfo(city.id, "local")} />
-        </div>
-      </div>
+      ) : null}
+      {toast ? (
+        <p className="home-toast" role="status">
+          {toast}
+        </p>
+      ) : null}
     </div>
   );
 }
