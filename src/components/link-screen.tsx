@@ -37,11 +37,13 @@ export function LinkDock({
   }, [attempt]);
 
   return (
-    <div className="link-dock" role="status">
+    <div className="link-dock">
       <div className="mx-auto flex w-full max-w-xl items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="eyebrow text-cyan">{failed ? "No carrier" : "Linking the dial"}</p>
+            <p className="eyebrow text-cyan" role="status">
+              {failed ? "No carrier" : "Linking the dial"}
+            </p>
             <p className="eyebrow shrink-0 text-steel">
               {failed ? "" : `${progress.done} / ${progress.total}`}
             </p>
@@ -53,7 +55,10 @@ export function LinkDock({
               }}
             />
           </div>
-          <p className="mt-1 truncate font-display text-xs tracking-wide text-chrome">
+          <p
+            className="mt-1 truncate font-display text-xs tracking-wide text-chrome"
+            role={failed ? "alert" : undefined}
+          >
             {failed ? "Nothing answered. Check the connection." : progress.call}
           </p>
           {mark ? <TitleMark place="link" city={city} /> : null}

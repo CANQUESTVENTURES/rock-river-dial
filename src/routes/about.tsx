@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { APP_NAME, APP_VERSION } from "@/lib/app-meta";
 import { CONTACT_ADS_EMAIL, CONTACT_TOPICS, type ContactTopic } from "@/lib/contact";
@@ -16,6 +16,12 @@ function About() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const thanksRef = useRef<HTMLParagraphElement>(null);
+
+  // The form, and the Send button that had focus, is gone by now.
+  useEffect(() => {
+    if (sent) thanksRef.current?.focus({ preventScroll: true });
+  }, [sent]);
 
   function chooseTopic(next: ContactTopic) {
     setTopic(next);
@@ -96,7 +102,7 @@ function About() {
           Classifieds and ads: <a href={`mailto:${CONTACT_ADS_EMAIL}`}>{CONTACT_ADS_EMAIL}</a>
         </p>
         {sent ? (
-          <p className="about-thanks" role="status">
+          <p ref={thanksRef} tabIndex={-1} className="about-thanks" role="status">
             Thanks. We have your note.
           </p>
         ) : (
@@ -108,6 +114,7 @@ function About() {
                 onChange={(event) => setName(event.target.value)}
                 maxLength={80}
                 required
+                autoComplete="name"
               />
             </label>
             <label>
@@ -145,7 +152,11 @@ function About() {
                 required
               />
             </label>
-            {error ? <p className="about-form-error">{error}</p> : null}
+            {error ? (
+              <p className="about-form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <button type="submit" className="about-send" disabled={pending}>
               {pending ? "Sending" : "Send"}
             </button>

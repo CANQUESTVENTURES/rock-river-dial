@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GENRES, genreLabel, type GenreId } from "@/lib/genres";
 import type { CityId } from "@/lib/cities";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { newUserId, type UserStation } from "@/lib/user-stations";
 
 type Draft = {
@@ -35,7 +36,17 @@ export function MyStations({
   const [draft, setDraft] = useState<Draft>(empty);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(sheetRef);
   const mine = stations.filter((item) => item.city === city);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   function edit(item: UserStation) {
     setError("");
@@ -97,7 +108,7 @@ export function MyStations({
   }
 
   return (
-    <div className="mine-sheet" role="dialog" aria-label="Favorites">
+    <div ref={sheetRef} tabIndex={-1} className="mine-sheet" role="dialog" aria-label="Favorites">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-wide text-chrome">Favorites</h2>
         <button type="button" className="city-dismiss" onClick={onClose}>
@@ -155,7 +166,11 @@ export function MyStations({
             onChange={(event) => setDraft({ ...draft, icon: event.target.value })}
           />
         </label>
-        {error ? <p className="mine-error">{error}</p> : null}
+        {error ? (
+          <p className="mine-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <button type="submit" className="city-choice" disabled={busy}>
           {busy ? "Checking audio…" : draft.id ? "Save changes" : "Add station"}
         </button>
@@ -179,10 +194,18 @@ export function MyStations({
               <span className="eyebrow shrink-0 text-cyan">Yours</span>
             </button>
             <div className="mine-actions">
-              <button type="button" onClick={() => edit(item)}>
+              <button type="button" aria-label={`Edit ${item.name}`} onClick={() => edit(item)}>
                 Edit
               </button>
-              <button type="button" onClick={() => onDelete(item.id)}>
+              <button
+                type="button"
+                aria-label={`Delete ${item.name}`}
+                onClick={() => {
+                  onDelete(item.id);
+                  // The row, and the button that had focus, is about to go.
+                  sheetRef.current?.focus({ preventScroll: true });
+                }}
+              >
                 Delete
               </button>
             </div>

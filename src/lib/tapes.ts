@@ -1,4 +1,5 @@
 import { stationById } from "./stations.ts";
+import { textUpTo } from "./safe-fetch.ts";
 import { ACT_NAME, INDEX_ACTS, RELISTEN_SLUG, SCRIPTURE_ACTS, type TapeAct } from "./acts.ts";
 import archiveIndex from "./archive-index.json" with { type: "json" };
 
@@ -24,12 +25,25 @@ const episodes = new Map<string, { url: string; title: string; artist: string; a
 const yearsCache = new Map<TapeAct, number[]>();
 const showsCache = new Map<string, ShowHit[]>();
 
+/** Long-running podcast feeds reach several megabytes; nothing real is larger than this. */
+export const MAX_FEED = 20_000_000;
+
 const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
 
+const TRACK_ROOTS = ["https://archive.org/download/", "https://phish.in/blob/"];
+
+/** Compares the address as it will be fetched, so `..` cannot climb out of an allowed folder. */
+function under(url: string, roots: string[]): boolean {
+  try {
+    const { href } = new URL(url);
+    return roots.some((root) => href.startsWith(root));
+  } catch {
+    return false;
+  }
+}
+
 function playableTrack(url: string): boolean {
-  return (
-    url.startsWith("https://archive.org/download/") || url.startsWith("https://phish.in/blob/")
-  );
+  return under(url, TRACK_ROOTS);
 }
 
 function remember(tape: Tape, stationId: string) {
@@ -75,7 +89,7 @@ export function trackUrl(token: string, index: number): string | null {
   }
   const url = decodeTracks(token)?.[index];
   if (!url) return null;
-  const allowed = playableTrack(url) || url.startsWith("https://play.publicradio.org/");
+  const allowed = playableTrack(url) || under(url, ["https://play.publicradio.org/"]);
   if (!allowed) return null;
   return url;
 }
@@ -637,7 +651,8 @@ export async function episodeFor(id: string): Promise<string | null> {
     signal: AbortSignal.timeout(12000),
   });
   if (!res.ok) return null;
-  const xml = await res.text();
+  const xml = await textUpTo(res, MAX_FEED);
+  if (!xml) return null;
   const episode = episodeFromFeed(xml, station.name);
   if (!episode) return null;
   episodes.set(id, { ...episode, at: Date.now() });

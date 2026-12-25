@@ -127,7 +127,7 @@ export function RadioFace({
         8;
       scroller.scrollTo({ top, behavior });
     };
-    const timer = window.setTimeout(() => bring("smooth"), 60);
+    const timer = window.setTimeout(() => bring(reduced ? "auto" : "smooth"), 60);
     const onResize = () => bring("auto");
     const viewport = window.visualViewport;
     viewport?.addEventListener("resize", onResize);
@@ -135,7 +135,7 @@ export function RadioFace({
       window.clearTimeout(timer);
       viewport?.removeEventListener("resize", onResize);
     };
-  }, [searching]);
+  }, [searching, reduced]);
 
   useEffect(() => {
     setOpen(null);
@@ -150,7 +150,14 @@ export function RadioFace({
     setGenre(null);
     setFocused(false);
     (document.activeElement as HTMLElement | null)?.blur();
-    if (backToTop) cabinetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (backToTop)
+      cabinetRef.current?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  }
+
+  /** Tabbing between the field and its results is still searching; leaving both is not. */
+  function onSearchBlur(event: React.FocusEvent) {
+    const next = event.relatedTarget as HTMLElement | null;
+    if (!next?.closest(".search-cell, .search-results")) setFocused(false);
   }
 
   function pickStationItem(item: Station) {
@@ -242,7 +249,13 @@ export function RadioFace({
             <button type="button" className="city-chip" onClick={onCity}>
               Home
             </button>
-            <button type="button" className="power" aria-label="Favorites" onClick={onMine}>
+            <button
+              type="button"
+              className="power"
+              aria-label="Favorites"
+              aria-haspopup="dialog"
+              onClick={onMine}
+            >
               <Heart size={16} strokeWidth={2.25} />
             </button>
             <button type="button" className="city-chip" onClick={onVisualize}>
@@ -260,7 +273,7 @@ export function RadioFace({
               type="button"
               className="power"
               aria-pressed={hiss}
-              aria-label={hiss ? "Hiss reduction on" : "Hiss reduction off"}
+              aria-label="Hiss reduction"
               onClick={onHiss}
             >
               <AudioLines size={16} strokeWidth={2.25} />
@@ -269,7 +282,7 @@ export function RadioFace({
               type="button"
               className="power"
               aria-pressed={power}
-              aria-label={power ? "Power off" : "Power on"}
+              aria-label="Power"
               onClick={onPower}
             >
               <Power size={16} strokeWidth={2.25} />
@@ -301,7 +314,7 @@ export function RadioFace({
           station={station}
           stations={onDial}
           reduced={reduced}
-          valueText={`${formatFreq(band, freq)} ${band.toUpperCase()}`}
+          valueText={`${formatFreq(band, freq)} ${band.toUpperCase()}${station && !station.web ? `, ${station.name}` : ""}`}
           onFreq={onFreq}
         />
 
@@ -379,6 +392,7 @@ export function RadioFace({
             max={1}
             step={0.01}
             value={volume}
+            aria-valuetext={`${Math.round(volume * 100)}%`}
             onChange={(event) => onVolume(Number(event.target.value))}
           />
         </label>
@@ -411,7 +425,7 @@ export function RadioFace({
             active={searching}
             onQuery={onQuery}
             onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onBlur={onSearchBlur}
             onEnter={onEnter}
             onEscape={() => closeSearch(false)}
           />
@@ -419,6 +433,7 @@ export function RadioFace({
 
         {searching ? (
           <SearchPanel
+            onBlur={onSearchBlur}
             query={query}
             genre={genre}
             suggestions={suggestions}

@@ -6,6 +6,7 @@ import { classifiedAdInfo } from "@/lib/ad-info";
 
 import { useAdInfo } from "@/components/ad-info-box";
 import { SiteLinks } from "@/components/site-links";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { useViewportHeight } from "@/lib/use-viewport-height";
 import { locateCity } from "@/lib/zip-city";
 
@@ -79,6 +80,8 @@ function Classifieds() {
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(sheetRef, { open, modal: true });
   const origin = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -189,7 +192,12 @@ function Classifieds() {
           <p className="classifieds-kicker">The Midwest Dial</p>
           <h1 className="classifieds-title">{here.name} Classifieds</h1>
         </div>
-        <button type="button" className="classifieds-place" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="classifieds-place"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
           Place an ad
         </button>
       </header>
@@ -232,13 +240,15 @@ function Classifieds() {
       </div>
       <p className="classifieds-hint">Tap More or swipe the page. Pricing is not open.</p>
       {open ? (
-        <div
-          className="classifieds-shade"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="place-ad-title"
-        >
-          <div className="classifieds-sheet">
+        <div className="classifieds-shade">
+          <div
+            ref={sheetRef}
+            tabIndex={-1}
+            className="classifieds-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="place-ad-title"
+          >
             <h2 id="place-ad-title">Place an ad</h2>
             <p>Paid spots in the city edition on the dial. Pricing: TBD.</p>
             <p>

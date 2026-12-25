@@ -1120,7 +1120,19 @@ body:has(.link-dock) .city-picker {
   cursor: grabbing;
 }
 
+/* A screen, not a control: it takes focus only so a screen change does not lose the reader's place. */
+.stage:focus,
+.city-needle:focus {
+  outline: 0;
+}
+
 .city-dial:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.city-dial:has(.city-needle:focus-visible) {
   outline: 2px solid var(--color-cyan);
   outline-offset: 4px;
   border-radius: 999px;

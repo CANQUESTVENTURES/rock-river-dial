@@ -1,7 +1,7 @@
 /* Midwest Dial service worker: the app shell only.
  * Streams, archive audio, and every /api/ call always go to the network and are never stored.
  * Playback keeps using the network when the screen locks; this worker does not pause audio. */
-const VERSION = "midwest-shell-v4";
+const VERSION = "midwest-shell-v5";
 const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -30,6 +30,8 @@ function isShellRequest(request, url) {
   if (url.pathname.startsWith("/api/")) return false;
   if (request.headers.has("range")) return false;
   if (request.destination === "audio" || request.destination === "video") return false;
+  // Shell files have plain addresses; a query string would let the cache grow without end.
+  if (request.mode !== "navigate" && url.search) return false;
   return true;
 }
 
@@ -49,7 +51,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          remember(new Request("/"), response);
+          // Only the dial itself is the offline page; About or Classifieds must not take its place.
+          if (url.pathname === "/" && !response.redirected) remember(new Request("/"), response);
           return response;
         })
         .catch(async () => (await caches.match("/")) ?? Response.error()),
