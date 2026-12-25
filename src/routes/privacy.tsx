@@ -32,6 +32,10 @@ function Privacy() {
         The installed app may cache its own shell (the page, icon, and manifest) so it can open
         offline. Audio and API calls are not cached.
       </p>
+      <p>
+        If you use Set Home and allow location, the browser shares a position so the dial can pick
+        the nearest city. That position is not stored. A ZIP you type is used only to choose a city.
+      </p>
       <SiteLinks current="/privacy" />
     </main>
   );

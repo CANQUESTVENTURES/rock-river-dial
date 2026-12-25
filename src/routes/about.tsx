@@ -54,9 +54,9 @@ function About() {
       <p className="about-version">Version {APP_VERSION}</p>
       <div className="about-body">
         <p>
-          The Midwest Dial is a retro radio and classified bulletin for Rockford, Beloit, Janesville,
-          the Quad Cities, Des Moines, Madison, Minneapolis–St. Paul, and Chicago. Set your home city
-          for local stations or cruise the region!
+          The Midwest Dial is a retro radio and classified bulletin for Rockford, Beloit,
+          Janesville, the Quad Cities, Des Moines, Madison, Minneapolis–St. Paul, and Chicago. Set
+          your home city for local stations or cruise the region!
         </p>
         <h2>Credits</h2>
         <p>
@@ -69,8 +69,16 @@ function About() {
           and on archive rights, are in the project notes that ship with the source.
         </p>
         <p>
+          City maps are simplified from OpenStreetMap data, © OpenStreetMap contributors, used under
+          the Open Database License. The Web Archive map uses Natural Earth, which is public domain.
+        </p>
+        <p>
           If you'd like your station removed from Midwest Dial, please{" "}
-          <button type="button" className="about-inline" onClick={() => chooseTopic("Station removal")}>
+          <button
+            type="button"
+            className="about-inline"
+            onClick={() => chooseTopic("Station removal")}
+          >
             contact us
           </button>
           .
@@ -95,7 +103,12 @@ function About() {
           <form className="about-form" onSubmit={onSubmit}>
             <label>
               Name
-              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={80}
+                required
+              />
             </label>
             <label>
               Email
@@ -110,7 +123,10 @@ function About() {
             </label>
             <label>
               Topic
-              <select value={topic} onChange={(event) => setTopic(event.target.value as ContactTopic)}>
+              <select
+                value={topic}
+                onChange={(event) => setTopic(event.target.value as ContactTopic)}
+              >
                 {CONTACT_TOPICS.map((item) => (
                   <option key={item} value={item}>
                     {item}

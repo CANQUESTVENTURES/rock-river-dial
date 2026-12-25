@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { CITY_KEY, HOME_KEY, cityById, isCity, type CityId } from "@/lib/cities";
 import { LINE_SLOTS, lineAt, premiumLine } from "@/lib/classifieds";
 import { classifiedAdInfo } from "@/lib/ad-info";
+
 import { useAdInfo } from "@/components/ad-info-box";
 import { SiteLinks } from "@/components/site-links";
 import { useViewportHeight } from "@/lib/use-viewport-height";
@@ -30,35 +31,32 @@ function useBoxSize() {
   return { ref, size };
 }
 
-function Spot({
-  city,
-  note,
-  line,
-  large = false,
-}: {
-  city: CityId;
-  note: string;
-  line: string;
-  large?: boolean;
-}) {
+function Spot({ note, line, large = false }: { note: string; line: string; large?: boolean }) {
   const open = useAdInfo();
-  const { ref, size } = useBoxSize();
-  const label = size.w > 0 ? `${size.w}×${size.h}` : "sizing";
+  const { ref } = useBoxSize();
+  if (!line) {
+    return (
+      <div
+        className={
+          large ? "ad-slot classifieds-slot is-large is-empty" : "ad-slot classifieds-slot is-empty"
+        }
+        aria-hidden="true"
+      />
+    );
+  }
   return (
     <button
       type="button"
       ref={ref}
       className={large ? "ad-slot classifieds-slot is-large" : "ad-slot classifieds-slot"}
       aria-haspopup="dialog"
-      aria-label={`Ad space ${label}, ${note}. Placeholder. ${line}`}
+      aria-label={`${note}. ${line}`}
       onClick={(event) => {
         event.stopPropagation();
-        open(classifiedAdInfo(city, note, line), event.currentTarget.getBoundingClientRect());
+        open(classifiedAdInfo(note, line), event.currentTarget.getBoundingClientRect());
       }}
     >
-      <span className="ad-slot-kicker">Ad space · {note}</span>
-      <span className="ad-slot-size">{label}</span>
-      <span className="classifieds-line">Placeholder · {line}</span>
+      <span className="classifieds-line">{line}</span>
     </button>
   );
 }
@@ -168,9 +166,7 @@ function Classifieds() {
           </div>
         </header>
         <p className="classifieds-gate">
-          {ready
-            ? "Set your home city to see that city's classifieds."
-            : "Finding your city…"}
+          {ready ? "Set your home city to see that city's classifieds." : "Finding your city…"}
         </p>
         <Link to="/" className="classifieds-place">
           Set Home
@@ -213,30 +209,35 @@ function Classifieds() {
         }}
       >
         <div className="classifieds-row">
-          <Spot city={city} large note="Featured" line={premiumLine(city, "featured", tick)} />
+          <Spot large note="Featured" line={premiumLine(city, "featured", tick)} />
           <div className="classifieds-stack">
-            <Spot city={city} note={small[0]!.label} line={small[0]!.line} />
-            <Spot city={city} note={small[1]!.label} line={small[1]!.line} />
+            <Spot note={small[0]!.label} line={small[0]!.line} />
+            <Spot note={small[1]!.label} line={small[1]!.line} />
           </div>
         </div>
         <div className="classifieds-row is-right">
           <div className="classifieds-stack">
-            <Spot city={city} note={small[2]!.label} line={small[2]!.line} />
-            <Spot city={city} note={small[3]!.label} line={small[3]!.line} />
+            <Spot note={small[2]!.label} line={small[2]!.line} />
+            <Spot note={small[3]!.label} line={small[3]!.line} />
           </div>
-          <Spot city={city} large note="Display" line={premiumLine(city, "display", tick)} />
+          <Spot large note="Display" line={premiumLine(city, "display", tick)} />
         </div>
         <div className="classifieds-row">
-          <Spot city={city} large note="Spotlight" line={premiumLine(city, "spotlight", tick)} />
+          <Spot large note="Spotlight" line={premiumLine(city, "spotlight", tick)} />
           <div className="classifieds-stack">
-            <Spot city={city} note={small[4]!.label} line={small[4]!.line} />
-            <Spot city={city} note={small[5]!.label} line={small[5]!.line} />
+            <Spot note={small[4]!.label} line={small[4]!.line} />
+            <Spot note={small[5]!.label} line={small[5]!.line} />
           </div>
         </div>
       </div>
       <p className="classifieds-hint">Tap More or swipe the page. Pricing is not open.</p>
       {open ? (
-        <div className="classifieds-shade" role="dialog" aria-modal="true" aria-labelledby="place-ad-title">
+        <div
+          className="classifieds-shade"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="place-ad-title"
+        >
           <div className="classifieds-sheet">
             <h2 id="place-ad-title">Place an ad</h2>
             <p>Paid spots in the city edition on the dial. Pricing: TBD.</p>

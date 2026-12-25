@@ -1,4 +1,4 @@
-import { CITIES, cityById, type CityId } from "./cities";
+import type { CityId } from "./cities";
 
 export type ClassifiedCategory = "sale" | "services" | "help" | "events" | "shout";
 export type ClassifiedKind = "line" | "featured" | "display" | "spotlight";
@@ -81,29 +81,28 @@ const LINES: Record<ClassifiedCategory, Record<CityId, [string, string]>> = {
 
 function buildAds(): ClassifiedAd[] {
   const ads: ClassifiedAd[] = [];
-  for (const city of CITIES) {
-    (Object.keys(LINES) as ClassifiedCategory[]).forEach((category) => {
-      const [first, second] = LINES[category][city.id];
-      ads.push({ city: city.id, category, label: LABELS[category], text: first, kind: "line" });
-      ads.push({ city: city.id, category, label: LABELS[category], text: second, kind: "line" });
-    });
-    const name = cityById(city.id).name;
-    const spots: Array<[ClassifiedKind, string, string]> = [
-      ["featured", "Featured", `Featured in ${name}`],
-      ["featured", "Featured", `Top of ${name}`],
-      ["display", "Display", `Display in ${name}`],
-      ["display", "Display", `Big box · ${name}`],
-      ["spotlight", "Spotlight", `Spotlight · ${name}`],
-      ["spotlight", "Spotlight", `Front page · ${name}`],
-    ];
-    spots.forEach(([kind, label, text]) => {
-      ads.push({ city: city.id, category: "events", label, text, kind });
-    });
-  }
+  // Quad Cities is the demo edition. Other cities keep empty slots until a listing is sold.
+  const demo: CityId = "quad-cities";
+  (Object.keys(LINES) as ClassifiedCategory[]).forEach((category) => {
+    const [first, second] = LINES[category][demo];
+    ads.push({ city: demo, category, label: LABELS[category], text: first, kind: "line" });
+    ads.push({ city: demo, category, label: LABELS[category], text: second, kind: "line" });
+  });
+  const spots: Array<[ClassifiedKind, string, string]> = [
+    ["featured", "Featured", "Featured · Quad Cities"],
+    ["featured", "Featured", "Top of the Quad Cities"],
+    ["display", "Display", "Display · Quad Cities"],
+    ["display", "Display", "Big box · Quad Cities"],
+    ["spotlight", "Spotlight", "Spotlight · Quad Cities"],
+    ["spotlight", "Spotlight", "Front page · Quad Cities"],
+  ];
+  spots.forEach(([kind, label, text]) => {
+    ads.push({ city: demo, category: "events", label, text, kind });
+  });
   return ads;
 }
 
-/** Every placeholder ad, tagged with the city it belongs to. */
+/** Sample classifieds for the Quad Cities demo. Other cities have none. */
 export const CLASSIFIEDS: readonly ClassifiedAd[] = buildAds();
 
 export function adsFor(city: CityId): ClassifiedAd[] {
@@ -122,7 +121,11 @@ export function lineAt(city: CityId, category: ClassifiedCategory, index: number
   return lines[index % lines.length]?.text ?? lines[0]?.text ?? "";
 }
 
-export function premiumLine(city: CityId, kind: "featured" | "display" | "spotlight", index: number): string {
+export function premiumLine(
+  city: CityId,
+  kind: "featured" | "display" | "spotlight",
+  index: number,
+): string {
   const lines = adsFor(city).filter((ad) => ad.kind === kind);
   return lines[index % lines.length]?.text ?? lines[0]?.text ?? "";
 }
