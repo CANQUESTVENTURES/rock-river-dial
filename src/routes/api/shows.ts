@@ -2,6 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isAct, SCRIPTURE_ACTS } from "@/lib/acts";
 import { scriptureBooks, showsFor, yearsFor } from "@/lib/tapes";
 
+/** Show lists change at most daily. An empty one may be a bad moment upstream, so it is not kept. */
+function listHeaders(list: unknown[]): HeadersInit {
+  return { "Cache-Control": list.length > 0 ? "public, max-age=3600" : "no-store" };
+}
+
 export const Route = createFileRoute("/api/shows")({
   server: {
     handlers: {
@@ -19,7 +24,7 @@ export const Route = createFileRoute("/api/shows")({
         try {
           if (!yearRaw) {
             const years = await yearsFor(act);
-            return Response.json({ years }, { headers: { "Cache-Control": "no-store" } });
+            return Response.json({ years }, { headers: listHeaders(years) });
           }
           if (!/^\d{1,4}$/.test(yearRaw)) return new Response("Bad year", { status: 400 });
           const year = Number(yearRaw);
@@ -27,7 +32,7 @@ export const Route = createFileRoute("/api/shows")({
             return new Response("Bad year", { status: 400 });
           }
           const shows = await showsFor(act, year);
-          return Response.json({ shows }, { headers: { "Cache-Control": "no-store" } });
+          return Response.json({ shows }, { headers: listHeaders(shows) });
         } catch {
           return new Response("Shows unavailable", { status: 502 });
         }

@@ -1,5 +1,6 @@
 import type { CityId } from "./cities.ts";
 import type { GenreId } from "./genres.ts";
+import { publicUrl } from "./safe-fetch.ts";
 import type { Station } from "./stations.ts";
 
 const KEY = "midwest-dial-mine";
@@ -76,11 +77,7 @@ export function decodeUserStream(token: string): string | null {
     const bin = atob(pad);
     const bytes = Uint8Array.from(bin, (char) => char.charCodeAt(0));
     const url = new TextDecoder().decode(bytes);
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    if (parsed.username || parsed.password) return null;
-    if (url.length > 500) return null;
-    return url;
+    return publicUrl(url) ? url : null;
   } catch {
     return null;
   }

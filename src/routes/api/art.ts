@@ -3,11 +3,15 @@ import { APP_NAME } from "@/lib/app-meta";
 import { stationById } from "@/lib/stations";
 
 function escape(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+  return (
+    value
+      // eslint-disable-next-line no-control-regex -- control characters make the whole SVG invalid
+      .replace(/[\u0000-\u001f\ufffe\uffff]|\p{Surrogate}/gu, "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+  );
 }
 
 /** Lock-screen art: call letters on the Midwest Dial mark. No outside images. */
@@ -33,6 +37,8 @@ export const Route = createFileRoute("/api/art")({
           headers: {
             "Content-Type": "image/svg+xml; charset=utf-8",
             "Cache-Control": "public, max-age=86400",
+            // Opened directly, an SVG is a page on this origin. Give it nothing to run.
+            "Content-Security-Policy": "default-src 'none'; sandbox",
           },
         });
       },

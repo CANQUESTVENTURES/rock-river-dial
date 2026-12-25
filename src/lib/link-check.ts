@@ -1,6 +1,7 @@
 import type { Station } from "./stations.ts";
 import type { TapeAct } from "./acts.ts";
-import { episodeFromFeed, sampleIndexUrls, scriptureSections } from "./tapes.ts";
+import { MAX_FEED, episodeFromFeed, sampleIndexUrls, scriptureSections } from "./tapes.ts";
+import { fetchPublic, textUpTo } from "./safe-fetch.ts";
 import { INDEX_ACTS, RELISTEN_SLUG, SCRIPTURE_ACTS } from "./acts.ts";
 
 const UA = "Mozilla/5.0 (compatible; RockRiverDial/1.0)";
@@ -57,9 +58,8 @@ async function once(
 ): Promise<true | false | "again"> {
   const headers: Record<string, string> = { "User-Agent": UA, Accept: "*/*", "Icy-MetaData": "0" };
   if (ranged) headers.Range = "bytes=0-1";
-  const res = await fetch(url, {
+  const res = await fetchPublic(url, {
     headers,
-    redirect: "follow",
     signal: AbortSignal.timeout(timeout),
   });
   if (res.status === 416) {
@@ -83,17 +83,25 @@ async function quickAudio(url: string, timeout = 6000): Promise<ProbeResult> {
 }
 
 /** Reads real audio bytes, like the player does, and sniffs the container. */
-export function probeAudioUrl(url: string, timeout = 12000, minBytes = 8000): Promise<ProbeResult> {
-  return deepAudio(url, timeout, minBytes);
+export function probeAudioUrl(url: string, selfHost = ""): Promise<ProbeResult> {
+  return deepAudio(url, 12000, 8000, selfHost);
 }
 
-async function deepAudio(url: string, timeout = 12000, minBytes = 16000): Promise<ProbeResult> {
+async function deepAudio(
+  url: string,
+  timeout = 12000,
+  minBytes = 16000,
+  selfHost = "",
+): Promise<ProbeResult> {
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": UA, Accept: "*/*", "Icy-MetaData": "0" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(timeout),
-    });
+    const res = await fetchPublic(
+      url,
+      {
+        headers: { "User-Agent": UA, Accept: "*/*", "Icy-MetaData": "0" },
+        signal: AbortSignal.timeout(timeout),
+      },
+      selfHost,
+    );
     if (res.status !== 200 && res.status !== 206) {
       await res.body?.cancel().catch(() => {});
       return bad(`HTTP ${res.status}`);
@@ -136,7 +144,7 @@ async function readFeed(url: string): Promise<string | null> {
     await res.body?.cancel().catch(() => {});
     return null;
   }
-  return res.text();
+  return textUpTo(res, MAX_FEED);
 }
 
 async function probeFeed(station: Station, mode: ProbeMode): Promise<ProbeResult> {

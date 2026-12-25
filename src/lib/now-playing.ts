@@ -1,3 +1,5 @@
+import { fetchPublic, textUpTo } from "./safe-fetch.ts";
+
 export type NowPlaying = {
   title: string;
   artist: string;
@@ -67,20 +69,22 @@ async function readTriton(mount: string, signal: AbortSignal): Promise<NowPlayin
   const url = `https://np.tritondigital.com/public/nowplaying?mountName=${encodeURIComponent(mount)}&numberToFetch=1&eventType=track`;
   const res = await fetch(url, { signal, headers: { Accept: "application/xml,text/xml,*/*" } });
   if (!res.ok) return null;
-  return fromTriton(await res.text());
+  return fromTriton((await textUpTo(res, 256_000)) ?? "");
 }
 
 async function readIcy(stream: string, signal: AbortSignal): Promise<NowPlaying | null> {
-  const res = await fetch(stream, {
+  const res = await fetchPublic(stream, {
     headers: {
       "Icy-MetaData": "1",
       "User-Agent": "Mozilla/5.0 (compatible; RockRiverDial/1.0)",
       Accept: "*/*",
     },
-    redirect: "follow",
     signal,
   });
-  if (!res.ok || !res.body) return null;
+  if (!res.ok || !res.body) {
+    await res.body?.cancel().catch(() => undefined);
+    return null;
+  }
   const interval = Number(res.headers.get("icy-metaint"));
   if (!Number.isFinite(interval) || interval <= 0 || interval > 64000) {
     await res.body.cancel().catch(() => undefined);

@@ -1,7 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { probeAudioUrl } from "@/lib/link-check";
+import { createLimiter, fromOtherSite, readJson } from "@/lib/request-guard";
+import { publicUrl, textUpTo } from "@/lib/safe-fetch";
 
 const UA = "Mozilla/5.0 (compatible; MidwestDial/1.0)";
+
+const MAX_ITEM = 8_000_000;
+const allow = createLimiter(20, 60_000);
+
+/** A message written for the listener. Anything else that goes wrong stays on the server. */
+class LinkError extends Error {}
 
 function fail(error: string, status = 400) {
   return Response.json({ ok: false, error }, { status, headers: { "Cache-Control": "no-store" } });
@@ -13,7 +21,7 @@ async function mp3FromItem(id: string): Promise<string | null> {
     signal: AbortSignal.timeout(12000),
   });
   if (!res.ok) return null;
-  const body = (await res.json()) as {
+  const body = JSON.parse((await textUpTo(res, MAX_ITEM)) ?? "{}") as {
     files?: { name?: string; format?: string }[];
     metadata?: { mediatype?: string };
   };
@@ -45,26 +53,29 @@ async function resolveArchive(id: string): Promise<string | null> {
   return mp3FromItem(item);
 }
 
-async function resolve(input: string): Promise<string> {
+async function resolve(input: string, selfHost: string): Promise<string> {
+  if (input.length > 500) throw new LinkError("That link is too long.");
   let url: URL;
   try {
     url = new URL(input);
   } catch {
-    throw new Error("That link is not a URL.");
+    throw new LinkError("That link is not a URL.");
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("Use an http or https link.");
+    throw new LinkError("Use an http or https link.");
   }
-  if (input.length > 500) throw new Error("That link is too long.");
+  if (!publicUrl(input, selfHost)) throw new LinkError("That link did not return audio.");
   const host = url.hostname.replace(/^www\./, "");
   if (host !== "archive.org") return input;
   const details = url.pathname.match(/^\/details\/([^/]+)/);
   const download = url.pathname.match(/^\/download\/([^/]+)\/(.+)$/);
   if (download && /\.(mp3|aac|ogg|m4a|flac)$/i.test(download[2] ?? "")) return input;
   const id = details?.[1] ?? url.pathname.match(/^\/download\/([^/]+)/)?.[1];
-  if (!id) throw new Error("Use an archive.org item or collection link.");
-  const audio = await resolveArchive(decodeURIComponent(id));
-  if (!audio) throw new Error("No playable audio turned up at that archive.org link.");
+  // Archive identifiers are plain; anything else could rewrite the search query below.
+  if (!id || !/^[A-Za-z0-9._-]{1,120}$/.test(id))
+    throw new LinkError("Use an archive.org item or collection link.");
+  const audio = await resolveArchive(id);
+  if (!audio) throw new LinkError("No playable audio turned up at that archive.org link.");
   return audio;
 }
 
@@ -72,21 +83,19 @@ export const Route = createFileRoute("/api/check-stream")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let body: { url?: string };
-        try {
-          body = (await request.json()) as { url?: string };
-        } catch {
-          return fail("Send a link to check.");
-        }
-        const raw = body.url?.trim() ?? "";
+        if (fromOtherSite(request)) return fail("Not allowed.", 403);
+        if (!allow(request)) return fail("Too many links at once. Try again in a minute.", 429);
+        const body = await readJson(request, 4096);
+        if (!body) return fail("Send a link to check.");
+        const raw = typeof body.url === "string" ? body.url.trim() : "";
         if (!raw) return fail("Add a stream link.");
         let stream: string;
         try {
-          stream = await resolve(raw);
+          stream = await resolve(raw, new URL(request.url).hostname);
         } catch (err) {
-          return fail(err instanceof Error ? err.message : "That link did not resolve.");
+          return fail(err instanceof LinkError ? err.message : "That link did not resolve.");
         }
-        const probe = await probeAudioUrl(stream);
+        const probe = await probeAudioUrl(stream, new URL(request.url).hostname);
         if (!probe.ok) {
           return fail("That link did not return audio. Check the address and try again.");
         }
