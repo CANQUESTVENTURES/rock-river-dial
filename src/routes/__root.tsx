@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import orbitron from "@fontsource-variable/orbitron/files/orbitron-latin-wght-normal.woff2?url";
+import techMono from "@fontsource/share-tech-mono/files/share-tech-mono-latin-400-normal.woff2?url";
 import appCss from "../styles.css?url";
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT } from "@/lib/app-meta";
 import { AdInfoProvider } from "@/components/ad-info-box";
@@ -23,6 +25,14 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
     ],
     links: [
+      // Both faces are on the first screen. Asking for them before the stylesheet arrives saves a round trip.
+      ...[orbitron, techMono].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous" as const,
+        href,
+      })),
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },

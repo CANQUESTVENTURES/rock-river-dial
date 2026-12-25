@@ -4,6 +4,7 @@ import { CITIES, PICKER, WEB_ARCHIVE_ID, cityById, type CityId, type PickerId } 
 import { APP_NAME } from "@/lib/app-meta";
 import { AdSlot } from "@/components/sponsor-slots";
 import { cityAd } from "@/lib/city-ads";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { radio } from "@/lib/radio-engine";
 
 function wrap(deg: number): number {
@@ -261,9 +262,7 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
       className="city-dial"
       data-city={PICKER[index]?.id ?? ""}
       data-turning={turn === null ? "false" : "true"}
-      aria-label="City dial"
-      aria-valuetext={cityName}
-      tabIndex={locked ? -1 : 0}
+      tabIndex={-1}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -289,6 +288,13 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
       </svg>
       <span
         className="city-needle"
+        role="slider"
+        tabIndex={locked ? -1 : 0}
+        aria-label="City dial"
+        aria-valuemin={1}
+        aria-valuemax={PICKER.length}
+        aria-valuenow={index + 1}
+        aria-valuetext={cityName}
         data-angle={shown}
         style={{ transform: `translateX(-50%) rotate(${shown}deg)` }}
       />
@@ -303,11 +309,13 @@ function CityLabel({
   index,
   current,
   onChoose,
+  onStep,
   buttonRef,
 }: {
   index: number;
   current: number;
   onChoose: (index: number) => void;
+  onStep: (event: React.KeyboardEvent) => void;
   buttonRef: (node: HTMLButtonElement | null) => void;
 }) {
   const city = PICKER[index]!;
@@ -318,6 +326,8 @@ function CityLabel({
       role="radio"
       className="city-side"
       aria-checked={index === current}
+      tabIndex={index === current ? 0 : -1}
+      onKeyDown={onStep}
       onClick={() => onChoose(index)}
     >
       {city.name}
@@ -386,6 +396,18 @@ export function CityPicker({
     onGesture();
     setIndex(next);
   };
+
+  /** Arrow keys move through the city buttons, as in any radio group. */
+  const step = (event: React.KeyboardEvent) => {
+    const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+    if (!forward && event.key !== "ArrowUp" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = (index + (forward ? 1 : PICKER.length - 1)) % PICKER.length;
+    select(next);
+    labelNodes.current[next]?.focus();
+  };
+
+  useDialogFocus(boxRef, { open: open && boxStyle !== null });
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -463,7 +485,7 @@ export function CityPicker({
   }, [open]);
 
   return (
-    <div className="city-picker" role="dialog" aria-label={APP_NAME}>
+    <div className="city-picker">
       <div className="city-picker-card title-card">
         <h1 className="wordmark title-wordmark text-chrome">{APP_NAME}</h1>
         {gated ? <p className="home-prompt">Start here: set your home city</p> : null}
@@ -508,6 +530,8 @@ export function CityPicker({
                   src={`/maps/${item.id}.svg`}
                   alt=""
                   draggable={false}
+                  // Every map loads up front for the cross-fade; the one on screen goes first.
+                  fetchPriority={item.id === entry.id ? "high" : "low"}
                 />
               ))}
               <img
@@ -515,17 +539,19 @@ export function CityPicker({
                 src="/maps/web-archive.svg"
                 alt=""
                 draggable={false}
+                fetchPriority={entry.id === WEB_ARCHIVE_ID ? "high" : "low"}
               />
               <p className="city-map-credit">© OpenStreetMap contributors · Natural Earth</p>
             </div>
-            <div className="city-stage" role="radiogroup" aria-label="Cities">
-              <div className="city-col">
+            <div className="city-stage">
+              <div className="city-col" role="radiogroup" aria-label="Cities">
                 {PICKER.map((item, itemIndex) => (
                   <CityLabel
                     key={item.id}
                     index={itemIndex}
                     current={index}
                     onChoose={select}
+                    onStep={step}
                     buttonRef={(node) => {
                       labelNodes.current[itemIndex] = node;
                     }}
@@ -571,6 +597,7 @@ export function CityPicker({
         <div
           id="set-home-box"
           ref={boxRef}
+          tabIndex={-1}
           className="set-home-box"
           role="dialog"
           aria-label="Set home city"
@@ -601,7 +628,11 @@ export function CityPicker({
               Set
             </button>
           </form>
-          {zipNote ? <p className="set-home-note">{zipNote}</p> : null}
+          {zipNote ? (
+            <p className="set-home-note" role="alert">
+              {zipNote}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {toast ? (

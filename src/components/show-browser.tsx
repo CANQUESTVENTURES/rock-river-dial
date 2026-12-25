@@ -184,7 +184,9 @@ export function ShowBrowser({
         <p className="scan-note">Pick a year, then a month. Anything you play stays under Heard.</p>
       )}
       {down ? (
-        <p className="scan-note">That list did not answer. Shuffle still tries one.</p>
+        <p className="scan-note" role="alert">
+          That list did not answer. Shuffle still tries one.
+        </p>
       ) : null}
     </div>
   );

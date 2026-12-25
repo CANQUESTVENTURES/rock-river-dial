@@ -9,7 +9,7 @@ type BarProps = {
   active: boolean;
   onQuery: (query: string) => void;
   onFocus: () => void;
-  onBlur: () => void;
+  onBlur: (event: React.FocusEvent) => void;
   onEnter: () => void;
   onEscape: () => void;
 };
@@ -66,6 +66,7 @@ export function SearchBar({
 }
 
 type PanelProps = {
+  onBlur: (event: React.FocusEvent) => void;
   query: string;
   genre: GenreId | null;
   /** Genre chips to offer: popular ones while the box is empty, matches while typing. */
@@ -91,8 +92,6 @@ function StationRow({
   return (
     <button
       type="button"
-      role="option"
-      aria-selected={playingId === station.id}
       className="station-pick search-hit"
       aria-current={playingId === station.id ? "true" : undefined}
       onClick={() => onPick(station)}
@@ -115,6 +114,7 @@ function StationRow({
  * frequency, or city.
  */
 export function SearchPanel({
+  onBlur,
   query,
   genre,
   suggestions,
@@ -127,8 +127,17 @@ export function SearchPanel({
   onPickStation,
 }: PanelProps) {
   const typing = query.trim() !== "";
+  const count = genre
+    ? groups.reduce((total, group) => total + group.stations.length, 0)
+    : typing
+      ? hits.length
+      : null;
+  const found = count === null ? "" : `${count} ${count === 1 ? "result" : "results"}`;
   return (
-    <div className="search-results" role="listbox" aria-label="Search results">
+    <div className="search-results" role="group" aria-label="Search results" onBlur={onBlur}>
+      <p className="sr-only" aria-live="polite">
+        {found}
+      </p>
       {genre ? (
         <div className="genre-head">
           <span className="eyebrow text-magenta">Genre</span>
@@ -193,8 +202,6 @@ export function SearchPanel({
             <button
               key={`${hit.show.act}-${hit.show.ref ?? hit.show.date}`}
               type="button"
-              role="option"
-              aria-selected={false}
               className="station-pick search-hit"
               data-heard="1"
               onClick={() => onPick(hit)}

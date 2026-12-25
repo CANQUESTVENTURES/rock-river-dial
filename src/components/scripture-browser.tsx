@@ -140,7 +140,11 @@ export function ScriptureBrowser({
           ))}
         </div>
       ) : null}
-      {down ? <p className="scan-note">That text did not answer.</p> : null}
+      {down ? (
+        <p className="scan-note" role="alert">
+          That text did not answer.
+        </p>
+      ) : null}
     </div>
   );
 }

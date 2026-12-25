@@ -57,12 +57,18 @@ export function Dial({ band, freq, station, stations, reduced, valueText, onFreq
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     const move = event.shiftKey ? step * 5 : step;
+    const jump = { PageUp: freq + step * 10, PageDown: freq - step * 10, Home: min, End: max }[
+      event.key
+    ];
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
       onFreq(ratioToFreq(band, freqToRatio(band, freq + move)), false);
     } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
       onFreq(ratioToFreq(band, freqToRatio(band, freq - move)), false);
+    } else if (jump !== undefined) {
+      event.preventDefault();
+      onFreq(ratioToFreq(band, freqToRatio(band, jump)), false);
     }
   }
 

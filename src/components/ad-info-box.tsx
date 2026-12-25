@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { AdInfo, AdLink } from "@/lib/ad-info";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 type OpenAd = (info: AdInfo, anchor: DOMRect) => void;
 
@@ -23,6 +24,8 @@ export function AdInfoProvider({ children }: { children: React.ReactNode }) {
 }
 
 function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; onClose: () => void }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(cardRef, { modal: true });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -47,8 +50,16 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
 
   return (
     <div className="ad-info-layer">
-      <button type="button" className="ad-info-shade" aria-label="Close ad" onClick={onClose} />
-      <article
+      <button
+        type="button"
+        className="ad-info-shade"
+        aria-label="Close ad"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <div
+        ref={cardRef}
+        tabIndex={-1}
         className="ad-info-card"
         role="dialog"
         aria-modal="true"
@@ -105,7 +116,7 @@ function AdInfoBox({ info, anchor, onClose }: { info: AdInfo; anchor: DOMRect; o
           {info.note ? <p>{info.note}</p> : null}
           {info.promo ? <p className="ad-info-promo">{info.promo}</p> : null}
         </div>
-      </article>
+      </div>
     </div>
   );
 }

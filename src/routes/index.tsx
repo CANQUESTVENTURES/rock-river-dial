@@ -11,6 +11,7 @@ import { cachedLive, seedLive } from "@/lib/health";
 import { useMediaSession } from "@/lib/media-session";
 import { useNowPlaying } from "@/lib/use-now-playing";
 import { useInstall } from "@/lib/use-install";
+import { useKeepFocus } from "@/lib/use-keep-focus";
 import { useViewportHeight } from "@/lib/use-viewport-height";
 import {
   airLabel,
@@ -53,6 +54,7 @@ function readPrefs(): Partial<Prefs> {
 
 function Home() {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const armed = useRef(false);
   const memory = useRef({ fm: 103.1, am: 720 });
   const lockRef = useRef<string | null>(null);
@@ -92,6 +94,7 @@ function Home() {
   const [cue, setCue] = useState<{ id: string; title: string; artist: string } | null>(null);
   const tapeTitles = useRef<string[]>([]);
   const install = useInstall();
+  useKeepFocus(mainRef, picking ? `intro-${pickerCity}` : watch);
   useViewportHeight();
 
   const dialStation = city ? matchStation(band, freq, city) : null;
@@ -494,7 +497,12 @@ function Home() {
   }, []);
 
   return (
-    <main className="stage" data-screen={picking ? "intro" : watch}>
+    <main
+      ref={mainRef}
+      tabIndex={-1}
+      className="stage"
+      data-screen={picking ? "intro" : watch}
+    >
       <StageVisualizer reduced={reduced} />
       <div className="stage-scroll">
         {ready && !picking && watch === "radio" ? (
