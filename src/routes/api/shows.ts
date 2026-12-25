@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAct, SCRIPTURE_ACTS } from "@/lib/acts";
+import { isShowYear } from "@/lib/show-year";
 import { scriptureBooks, showsFor, yearsFor } from "@/lib/tapes";
 
 export const Route = createFileRoute("/api/shows")({
@@ -23,9 +24,7 @@ export const Route = createFileRoute("/api/shows")({
           }
           if (!/^\d{1,4}$/.test(yearRaw)) return new Response("Bad year", { status: 400 });
           const year = Number(yearRaw);
-          if (year !== 0 && (year < 1930 || year > 2026)) {
-            return new Response("Bad year", { status: 400 });
-          }
+          if (!isShowYear(year)) return new Response("Bad year", { status: 400 });
           const shows = await showsFor(act, year);
           return Response.json({ shows }, { headers: { "Cache-Control": "no-store" } });
         } catch {
