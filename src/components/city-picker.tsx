@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CITIES, PICKER, WEB_ARCHIVE_ID, cityById, type CityId, type PickerId } from "@/lib/cities";
 import { APP_NAME } from "@/lib/app-meta";
-import { adInfo, cantrellsAd, franksPizzaAd, habanerosAd, hungryHoboAd, powellsAd, whiteysAd } from "@/lib/ad-info";
 import { AdSlot } from "@/components/sponsor-slots";
+import { cityAd } from "@/lib/city-ads";
 import { radio } from "@/lib/radio-engine";
 
 function wrap(deg: number): number {
@@ -71,7 +71,13 @@ function CityDial({ index, angles, locked, dialRef, onPreview, onGesture, onLaun
     ref.current = node;
     dialRef(node);
   };
-  const drag = useRef<{ x: number; y: number; last: number; moved: boolean; fromLaunch: boolean } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    last: number;
+    moved: boolean;
+    fromLaunch: boolean;
+  } | null>(null);
   const suppressLaunch = useRef(false);
   const launchedFromPointer = useRef(false);
   const [turn, setTurn] = useState<number | null>(null);
@@ -356,7 +362,9 @@ export function CityPicker({
   const [angles, setAngles] = useState<number[]>([]);
   const [open, setOpen] = useState(false);
   const [zip, setZip] = useState("");
-  const [boxStyle, setBoxStyle] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [boxStyle, setBoxStyle] = useState<{ top: number; left: number; width: number } | null>(
+    null,
+  );
   const dialNode = useRef<HTMLDivElement | null>(null);
   const labelNodes = useRef<(HTMLButtonElement | null)[]>(PICKER.map(() => null));
   const homeBtn = useRef<HTMLButtonElement>(null);
@@ -367,8 +375,13 @@ export function CityPicker({
   );
   if (entry.id !== WEB_ARCHIVE_ID && sponsorId !== entry.id) setSponsorId(entry.id);
   const city = cityById(sponsorId);
-  const quad = city.id === "quad-cities";
-  const featured = quad ? cantrellsAd() : adInfo(city.id, "featured");
+  const homeLeft = cityAd(city.id, "homeLeft");
+  const homeRight = cityAd(city.id, "homeRight");
+  const featured = cityAd(city.id, "homeFeatured");
+  const homeBanner = cityAd(city.id, "homeBanner");
+  const homeSponsor = cityAd(city.id, "homeSponsor");
+  const homeLocal = cityAd(city.id, "homeLocal");
+  const demoHeights = city.id === "quad-cities";
   const select = (next: number) => {
     onGesture();
     setIndex(next);
@@ -391,7 +404,8 @@ export function CityPicker({
       });
       if (next.some((angle) => Number.isNaN(angle))) return;
       setAngles((current) =>
-        current.length === next.length && current.every((angle, item) => gap(angle, next[item]!) < 0.4)
+        current.length === next.length &&
+        current.every((angle, item) => gap(angle, next[item]!) < 0.4)
           ? current
           : next,
       );
@@ -436,7 +450,8 @@ export function CityPicker({
     }
     function onPointer(event: PointerEvent) {
       const target = event.target as HTMLElement;
-      if (target.closest(".set-home-box, .set-home, .home-shade, .classifieds-banner.is-dimmed")) return;
+      if (target.closest(".set-home-box, .set-home, .home-shade, .classifieds-banner.is-dimmed"))
+        return;
       setOpen(false);
     }
     window.addEventListener("keydown", onKey);
@@ -466,7 +481,11 @@ export function CityPicker({
             </button>
           </div>
           {gated ? (
-            <button type="button" className="classifieds-banner is-dimmed" onClick={() => setOpen(true)}>
+            <button
+              type="button"
+              className="classifieds-banner is-dimmed"
+              onClick={() => setOpen(true)}
+            >
               Classifieds
             </button>
           ) : (
@@ -491,6 +510,13 @@ export function CityPicker({
                   draggable={false}
                 />
               ))}
+              <img
+                className={entry.id === WEB_ARCHIVE_ID ? "city-map is-on" : "city-map"}
+                src="/maps/web-archive.svg"
+                alt=""
+                draggable={false}
+              />
+              <p className="city-map-credit">© OpenStreetMap contributors · Natural Earth</p>
             </div>
             <div className="city-stage" role="radiogroup" aria-label="Cities">
               <div className="city-col">
@@ -520,37 +546,24 @@ export function CityPicker({
             </div>
           </div>
           <div className="ad-row">
-            {quad ? (
-              <AdSlot fluid width={160} height={76} info={whiteysAd()} />
-            ) : (
-              <AdSlot fluid width={160} height={52} note="House" info={adInfo(city.id, "house")} />
-            )}
-            {quad ? (
-              <AdSlot fluid width={160} height={76} info={hungryHoboAd()} />
-            ) : (
-              <AdSlot fluid width={160} height={52} note={`Tonight · ${city.short}`} info={adInfo(city.id, "tonight")} />
-            )}
+            <AdSlot fluid width={160} height={demoHeights ? 76 : 52} info={homeLeft} />
+            <AdSlot fluid width={160} height={demoHeights ? 76 : 52} info={homeRight} />
           </div>
           <div className="ad-feature">
-            <AdSlot fluid width={320} height={72} note="Featured" info={featured} logo={featured.logo} />
+            <AdSlot fluid width={320} height={72} info={featured} logo={featured?.logo} />
           </div>
           <div className="ad-row ad-row-bottom">
-            {quad ? (
-              <>
-                <AdSlot fluid width={120} height={72} info={franksPizzaAd()} />
-                <AdSlot fluid width={120} height={72} info={powellsAd()} />
-                <AdSlot fluid width={120} height={72} info={habanerosAd()} />
-              </>
-            ) : (
-              <>
-                <AdSlot fluid width={120} height={84} note="Banner" info={adInfo(city.id, "banner")} />
-                <AdSlot fluid width={120} height={84} note="Sponsor" info={adInfo(city.id, "sponsor")} />
-                <AdSlot fluid width={120} height={84} note="Local" info={adInfo(city.id, "local")} />
-              </>
-            )}
+            <AdSlot fluid width={120} height={demoHeights ? 72 : 84} info={homeBanner} />
+            <AdSlot fluid width={120} height={demoHeights ? 72 : 84} info={homeSponsor} />
+            <AdSlot fluid width={120} height={demoHeights ? 72 : 84} info={homeLocal} />
           </div>
           {gated ? (
-            <button type="button" className="home-shade" aria-label="Start here: set your home city" onClick={() => setOpen(true)} />
+            <button
+              type="button"
+              className="home-shade"
+              aria-label="Start here: set your home city"
+              onClick={() => setOpen(true)}
+            />
           ) : null}
         </div>
       </div>

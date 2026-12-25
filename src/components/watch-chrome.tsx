@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Pause, Play } from "lucide-react";
 import { AdSlot } from "@/components/sponsor-slots";
-import { adInfo } from "@/lib/ad-info";
+import { cityAd } from "@/lib/city-ads";
 import type { CityId } from "@/lib/cities";
 
 type Props = {
@@ -40,7 +40,7 @@ export function VisualizerScreen({ power, name, city, onToggle, onRadio }: Props
       </header>
       <div className="viz-fill" />
       <div className="viz-ad">
-        <AdSlot fluid width={320} height={52} note="Banner" info={adInfo(city, "visual")} />
+        <AdSlot fluid width={320} height={52} info={cityAd(city, "visual")} />
       </div>
     </div>
   );
