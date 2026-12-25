@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAct } from "@/lib/acts";
+import { isShowYear } from "@/lib/show-year";
 import { pickAct, type TapeQuery } from "@/lib/tapes";
 
 function queryFrom(url: URL): TapeQuery | null {
@@ -21,7 +22,7 @@ function queryFrom(url: URL): TapeQuery | null {
   if (yearRaw) {
     if (!/^\d{1,4}$/.test(yearRaw)) return null;
     const year = Number(yearRaw);
-    if (year !== 0 && (year < 1930 || year > 2026)) return null;
+    if (!isShowYear(year)) return null;
     query.year = year;
   }
   if (monthRaw) {
